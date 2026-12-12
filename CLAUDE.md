@@ -38,6 +38,7 @@ It is open source and local-first: users run one Docker container (`ghcr.io/deva
 - `pytest` (config in `pyproject.toml`, `pythonpath = src`). `LLM_PROVIDER=mock` gives canned replies for offline UI work.
 - All routes are under `/api` (`/api/health`, `/api/sessions`, `/api/me/keys`, `/api/stt/token`, `/api/ws/interview/{id}`). When `FRONTEND_DIR` / `EXTENSION_ZIP` are set, `static_files.py` also serves the dashboard SPA at `/` and the zip at `/extension.zip`.
 - `STORAGE=sqlite` (default) means local mode: `auth.py` returns the constant user `local` and needs no token. The key-encryption secret is generated into `DATA_DIR/secret.key` unless `KEY_ENCRYPTION_KEY` is set.
+- With no auth in local mode, `request_guard.py` and `main.py` keep other websites out: `CORS_ORIGINS` defaults to `https://leetcode.com`, `ALLOWED_HOSTS` (Host header) to `localhost,127.0.0.1`, and the interview WebSocket refuses origins other than LeetCode, `chrome-extension://` and the server's own. Never set `CORS_ORIGINS=*` for a local server.
 
 ### Dashboard (`app/dashboard`)
 
