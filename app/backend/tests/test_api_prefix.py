@@ -84,6 +84,15 @@ def test_session_full_row_shape(client, store):
     assert client.get("/api/sessions/unknown-id").status_code == 404
 
 
+def test_all_sessions_leave_out_transcripts_and_code(client, store):
+    sid = _seed(store)
+    rows = client.get("/api/sessions/all").json()["sessions"]
+    assert [r["id"] for r in rows] == [sid]
+    assert "debriefs" in rows[0]
+    assert "transcript_logs" not in rows[0]
+    assert "code_snapshots" not in rows[0]
+
+
 def test_history_page(client, store):
     _seed(store)
     res = client.get("/api/sessions", params={"sort": "newest", "limit": 10, "offset": 0, "timezone": "UTC"})

@@ -279,9 +279,11 @@ async def history_page(
 
 @api.get("/sessions/all")
 async def all_sessions(user: TokenPayload = Depends(get_current_user)):
-    """Every session with its debrief, transcript and code: the Overview and Analytics data."""
+    """Every session with its debrief: the Overview and Analytics data. Transcripts and code stay out."""
     store = storage.get_store()
-    return {"sessions": await asyncio.to_thread(_dashboard_read, store.list_sessions_full, user.sub)}
+    rows = await asyncio.to_thread(_dashboard_read, store.list_sessions_full, user.sub)
+    heavy = ("transcript_logs", "code_snapshots", "problem_description")
+    return {"sessions": [{k: v for k, v in row.items() if k not in heavy} for row in rows]}
 
 
 @api.get("/sessions/{session_id}")
