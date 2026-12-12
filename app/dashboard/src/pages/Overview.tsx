@@ -9,6 +9,7 @@ import { OverviewSkeleton } from "../components/ui/Skeleton";
 import { buttonClass } from "../components/ui/Button";
 import { RecentInterviews, ThisWeek, UpNext } from "../components/overview/OverviewPanels";
 import { ExtensionAction } from "../components/ExtensionAction";
+import { FirstRunPrompt } from "../components/FirstRunPrompt";
 import { useExtensionInstalled } from "../hooks/useExtensionInstalled";
 
 const ONBOARDING_LINK = "https://leetcode.com/problems/two-sum/";
@@ -54,6 +55,8 @@ export function Overview() {
 
       {error && <ErrorBanner title="Your interviews did not load" message={error} onRetry={reload} />}
 
+      <FirstRunPrompt />
+
       {loading ? (
         <OverviewSkeleton />
       ) : !hasSessions ? (
@@ -74,14 +77,14 @@ export function Overview() {
 function Onboarding() {
   const installed = useExtensionInstalled();
   const steps = [
-    { done: true, emphasis: false, title: "Sign in", body: "You are signed in to LeeView." },
+    { done: true, emphasis: false, title: "Run LeeView", body: "LeeView is running on this computer." },
     installed
       ? { done: true, emphasis: false, title: "Extension installed", body: "LeeView is in Chrome and ready on LeetCode." }
       : {
           done: false,
           emphasis: true,
           title: "Add the extension",
-          body: "Add it to Chrome and pin it to your toolbar so the panel is one click away.",
+          body: "Download it, unzip it, then choose Load unpacked at chrome://extensions with Developer mode on.",
         },
     {
       done: false,
