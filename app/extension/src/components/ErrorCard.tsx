@@ -5,7 +5,6 @@ import { openDashboard } from "./openDashboard";
 interface ErrorCardProps {
   error: InterviewError;
   onRetry: () => void;
-  onSignIn: () => void;
   onDismiss: () => void;
 }
 
@@ -20,11 +19,11 @@ const COPY: Record<ErrorCode, { title: string; fix: string }> = {
   },
   BACKEND_UNREACHABLE: {
     title: "Can't reach LeeView",
-    fix: "The LeeView server isn't responding. Check your connection, then try again.",
+    fix: "The LeeView server isn't responding. Check that it's running and that the server address in the extension popup is right, then try again.",
   },
   AUTH_EXPIRED: {
-    title: "Your session expired",
-    fix: "Reconnect your account in one click to keep going.",
+    title: "This server needs a sign-in",
+    fix: "The server at this address runs in hosted mode, which this extension doesn't sign in to. Point the extension at a local LeeView server in its popup.",
   },
   STT_FAILED: {
     title: "Speech recognition dropped",
@@ -44,11 +43,11 @@ const COPY: Record<ErrorCode, { title: string; fix: string }> = {
   },
   KEYS_MISSING: {
     title: "Add your API keys",
-    fix: "LeeView runs on your own NVIDIA NIM or OpenRouter key and a Deepgram key. Add them on your profile, then try again.",
+    fix: "LeeView runs on your own model key (OpenAI-compatible, NVIDIA NIM or OpenRouter) and a Deepgram key. Add them in Settings, then try again.",
   },
   KEY_REJECTED: {
     title: "An API key was rejected",
-    fix: "One of your keys was turned down by its provider. Check it or paste a new one on your profile, then try again.",
+    fix: "One of your keys was turned down by its provider. Check it or paste a new one in Settings, then try again.",
   },
   SERVER_SETUP: {
     title: "The server isn't set up yet",
@@ -68,10 +67,9 @@ const COPY: Record<ErrorCode, { title: string; fix: string }> = {
   },
 };
 
-/** One clear next step per error code: sign in, retry, or dismiss. */
-export function ErrorCard({ error, onRetry, onSignIn, onDismiss }: ErrorCardProps) {
+/** One clear next step per error code: open Settings, retry, or dismiss. */
+export function ErrorCard({ error, onRetry, onDismiss }: ErrorCardProps) {
   const copy = COPY[error.code] ?? COPY.UNKNOWN;
-  const isAuth = error.code === "AUTH_EXPIRED";
 
   if (error.code === "KEYS_MISSING" || error.code === "KEY_REJECTED") {
     // The server's message says which key is missing or was rejected.
@@ -83,7 +81,7 @@ export function ErrorCard({ error, onRetry, onSignIn, onDismiss }: ErrorCardProp
         <p className="lv-title" role="alert">{copy.title}</p>
         <p className="lv-muted">{error.message || copy.fix}</p>
         <button type="button" className="lv-btn lv-btn--primary lv-btn--block" onClick={() => openDashboard("/profile")}>
-          Open profile
+          Open Settings
         </button>
         <button type="button" className="lv-btn lv-btn--ghost lv-btn--block" onClick={onRetry}>
           <RetryIcon />
@@ -101,11 +99,7 @@ export function ErrorCard({ error, onRetry, onSignIn, onDismiss }: ErrorCardProp
       <p className="lv-title" role="alert">{copy.title}</p>
       <p className="lv-muted">{error.code === "SERVER_SETUP" ? error.message || copy.fix : copy.fix}</p>
 
-      {isAuth ? (
-        <button type="button" className="lv-btn lv-btn--primary lv-btn--block" onClick={onSignIn}>
-          Sign in
-        </button>
-      ) : error.retryable ? (
+      {error.retryable ? (
         <button type="button" className="lv-btn lv-btn--primary lv-btn--block" onClick={onRetry}>
           <RetryIcon />
           Try again

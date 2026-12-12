@@ -1,12 +1,11 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { createRoot } from "react-dom/client";
 // Latin subsets only, declared as @font-face so the popup bundle stays small.
 import hankenLatin from "@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2";
 import "@fontsource/jetbrains-mono/latin-400.css";
 import "@fontsource/jetbrains-mono/latin-500.css";
 import "./popup.css";
-import { BACKEND_URL } from "../config";
-import { decodeJwtExp } from "../utils/jwt";
+import { DEFAULT_SERVER_URL, getServerUrl, normalizeServerAddress, setServerUrl } from "../serverAddress";
 import { BrandMark } from "../components/BrandMark";
 
 const fontStyle = document.createElement("style");
@@ -15,29 +14,7 @@ fontStyle.textContent = [
 ].join("\n");
 document.head.appendChild(fontStyle);
 
-const AUTH_KEYS = ["user", "userId", "token"] as const;
-
-type AuthView =
-  | { status: "loading" }
-  | { status: "signed_out"; expired: boolean }
-  | { status: "signed_in"; email: string | null };
-
 type Health = "checking" | "online" | "offline";
-
-interface StoredAuth {
-  user?: { email?: string } | null;
-  userId?: string | null;
-  token?: string | null;
-}
-
-function toView(stored: StoredAuth): AuthView {
-  const token = stored.token || null;
-  const userId = stored.userId || null;
-  if (!token || !userId) return { status: "signed_out", expired: false };
-  const exp = decodeJwtExp(token);
-  if (exp !== null && exp * 1000 < Date.now()) return { status: "signed_out", expired: true };
-  return { status: "signed_in", email: stored.user?.email ?? null };
-}
 
 /** Opens a dashboard page through the background worker, which owns tab handling. */
 function openDashboardPath(path: string) {
@@ -48,39 +25,22 @@ function openDashboardPath(path: string) {
   }
 }
 
-function useStoredAuth(): [AuthView, () => void] {
-  const [view, setView] = useState<AuthView>({ status: "loading" });
-
-  const refresh = () => {
-    try {
-      chrome.storage.local.get([...AUTH_KEYS], (res) => {
-        setView(toView((res ?? {}) as StoredAuth));
-      });
-    } catch {
-      setView({ status: "signed_out", expired: false });
-    }
-  };
-
+function useServer(): [string | null, (url: string) => void] {
+  const [server, setServer] = useState<string | null>(null);
   useEffect(() => {
-    refresh();
-    const onChanged = (changes: Record<string, unknown>, area: string) => {
-      if (area === "local" && AUTH_KEYS.some((k) => k in changes)) refresh();
-    };
-    chrome.storage.onChanged.addListener(onChanged);
-    return () => chrome.storage.onChanged.removeListener(onChanged);
-    // refresh only reads chrome.storage and calls the state setter.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    void getServerUrl().then(setServer);
   }, []);
-
-  return [view, refresh];
+  return [server, setServer];
 }
 
-function useBackendHealth(): Health {
+function useServerHealth(server: string | null): Health {
   const [health, setHealth] = useState<Health>("checking");
 
   useEffect(() => {
+    if (!server) return;
     let alive = true;
-    fetch(`${BACKEND_URL}/health`)
+    setHealth("checking");
+    fetch(`${server}/api/health`)
       .then((res) => {
         if (alive) setHealth(res.ok ? "online" : "offline");
       })
@@ -90,55 +50,82 @@ function useBackendHealth(): Health {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [server]);
 
   return health;
 }
 
-function SignedOut({ expired }: { expired: boolean }) {
-  return (
-    <section className="pop-card">
-      <h1 className="pop-display">
-        {expired ? "Your session expired" : "Sign in to start practicing"}
-      </h1>
-      <button
-        type="button"
-        className="pop-btn pop-btn--primary"
-        onClick={() => openDashboardPath("/login?from=extension")}
-      >
-        Sign in
-      </button>
-    </section>
-  );
+/** Chrome only lets the extension reach the default address until the user allows another one. */
+function requestAccess(url: string): Promise<boolean> {
+  if (url === DEFAULT_SERVER_URL) return Promise.resolve(true);
+  return chrome.permissions.request({ origins: [`${url}/*`] }).catch(() => false);
 }
 
-function SignedIn({ email, onSignOut }: { email: string | null; onSignOut: () => void }) {
+function ServerAddress({ server, onSaved }: { server: string; onSaved: (url: string) => void }) {
+  const [draft, setDraft] = useState(server);
+  const [message, setMessage] = useState<string | null>(null);
+
+  const save = useCallback(
+    (event: FormEvent) => {
+      event.preventDefault();
+      const url = normalizeServerAddress(draft);
+      if (!url) {
+        setMessage("Enter an address like localhost:8000.");
+        return;
+      }
+      // The permission prompt must start inside the click, before anything else is awaited.
+      void requestAccess(url).then(async (granted) => {
+        if (!granted) {
+          setMessage("Chrome needs your permission to reach that address.");
+          return;
+        }
+        await setServerUrl(url);
+        setDraft(url);
+        setMessage(null);
+        onSaved(url);
+      });
+    },
+    [draft, onSaved],
+  );
+
   return (
-    <section className="pop-card">
-      <p className="pop-email">{email ?? "Signed in"}</p>
-      <div className="pop-actions">
-        <button type="button" className="pop-btn pop-btn--primary" onClick={() => openDashboardPath("/dashboard")}>
-          Open dashboard
-        </button>
-        <button type="button" className="pop-btn pop-btn--ghost" onClick={onSignOut}>
-          Sign out
-        </button>
-      </div>
-    </section>
+    <details className="pop-advanced">
+      <summary>Advanced: server address</summary>
+      <form className="pop-form" onSubmit={save}>
+        <label className="pop-label" htmlFor="server-address">
+          Where LeeView runs
+        </label>
+        <div className="pop-row">
+          <input
+            id="server-address"
+            className="pop-input"
+            type="text"
+            inputMode="url"
+            spellCheck={false}
+            autoComplete="off"
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            placeholder={DEFAULT_SERVER_URL}
+          />
+          <button type="submit" className="pop-btn pop-btn--ghost pop-btn--fit">
+            Save
+          </button>
+        </div>
+        {message ? (
+          <p className="pop-hint pop-hint--error" role="alert">
+            {message}
+          </p>
+        ) : (
+          <p className="pop-hint">The default is {DEFAULT_SERVER_URL}.</p>
+        )}
+      </form>
+    </details>
   );
 }
 
 function Popup() {
-  const [auth] = useStoredAuth();
-  const health = useBackendHealth();
-
-  const signOut = () => {
-    try {
-      chrome.storage.local.remove([...AUTH_KEYS]);
-    } catch {
-      // storage unavailable; nothing to clear
-    }
-  };
+  const [server, setServer] = useServer();
+  const health = useServerHealth(server);
 
   return (
     <main className="pop">
@@ -155,10 +142,20 @@ function Popup() {
         ) : null}
       </header>
 
-      {auth.status === "loading" ? null : auth.status === "signed_in" ? (
-        <SignedIn email={auth.email} onSignOut={signOut} />
-      ) : (
-        <SignedOut expired={auth.expired} />
+      {server === null ? null : (
+        <section className="pop-card">
+          {health === "offline" ? (
+            <p className="pop-hint">
+              LeeView isn't running at {server}. Start it with Docker, then open this again.
+            </p>
+          ) : (
+            <p className="pop-hint">Open a LeetCode problem to start an interview.</p>
+          )}
+          <button type="button" className="pop-btn pop-btn--primary" onClick={() => openDashboardPath("/dashboard")}>
+            Open dashboard
+          </button>
+          <ServerAddress key={server} server={server} onSaved={setServer} />
+        </section>
       )}
     </main>
   );
