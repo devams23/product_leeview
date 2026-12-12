@@ -31,7 +31,9 @@ To update, run `docker pull ghcr.io/devams23/leeview`, then `docker rm -f leevie
 
 ### Using a different address
 
-If LeeView runs on another port or machine, click the LeeView icon in Chrome, open **Advanced: server address**, and enter it (for example `http://192.168.1.20:8000`). Chrome asks once for permission to reach that address.
+If LeeView runs on another port, for example `-p 127.0.0.1:9000:8000`, click the LeeView icon in Chrome, open **Advanced: server address**, and enter `http://localhost:9000`.
+
+Plain `http://` only works for `localhost` and `127.0.0.1`. LeetCode is an `https://` page, so Chrome blocks its calls to any other plain-http address. Another machine needs an `https://` address in front of LeeView, and that host name added to `ALLOWED_HOSTS` (see [app/backend/.env.example](app/backend/.env.example)). Chrome asks once for permission to reach a new address.
 
 ## Providers
 
