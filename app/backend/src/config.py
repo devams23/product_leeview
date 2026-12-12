@@ -1,5 +1,11 @@
-from pydantic_settings import BaseSettings
 from functools import lru_cache
+from typing import Literal
+
+from pydantic import model_validator
+from pydantic_settings import BaseSettings
+
+# Local mode has no accounts: every session and key belongs to this one user.
+LOCAL_USER_ID = "local"
 
 
 class Settings(BaseSettings):
@@ -10,6 +16,7 @@ class Settings(BaseSettings):
     allow_server_keys: bool = False
     # Fernet key that encrypts users' saved API keys. Generate one with:
     #   python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+    # Left empty in local mode, a secret is generated into DATA_DIR on first use.
     key_encryption_key: str = ""
     # Lifetime of the Deepgram tokens the extension uses to open its speech-to-text socket.
     stt_token_ttl_s: int = 60
@@ -25,18 +32,37 @@ class Settings(BaseSettings):
     llm_output_price_per_mtok: float = 0.0
     # "mock" replays canned files from sample_responses/; use it only for offline UI work.
     llm_provider: str = "nvidia_nim"
-    supabase_url: str
-    supabase_service_role_key: str
-    supabase_anon_key: str
+    # "sqlite" (default): one local file, no sign-in. "supabase": hosted mode, experimental.
+    storage: Literal["sqlite", "supabase"] = "sqlite"
+    # Where the SQLite file and the generated key-encryption secret live (a Docker volume).
+    data_dir: str = "/data"
+    # Built dashboard and extension zip served by the backend; missing paths are skipped.
+    frontend_dir: str = ""
+    extension_zip: str = ""
+    supabase_url: str = ""
+    supabase_service_role_key: str = ""
+    supabase_anon_key: str = ""
+    supabase_jwt_secret: str = ""
     backend_host: str = "0.0.0.0"
     backend_port: int = 8000
     # Comma-separated list of allowed browser origins. "*" is dev-only.
     cors_origins: str = "*"
 
+    @model_validator(mode="after")
+    def _supabase_needs_its_settings(self):
+        if self.storage == "supabase":
+            missing = [
+                name
+                for name in ("supabase_url", "supabase_service_role_key", "supabase_anon_key", "supabase_jwt_secret")
+                if not getattr(self, name)
+            ]
+            if missing:
+                raise ValueError(f"STORAGE=supabase needs {', '.join(n.upper() for n in missing)}")
+        return self
+
     class Config:
         env_file = ".env"
         env_file_encoding = "utf-8"
-        # SUPABASE_JWT_SECRET is read directly in auth.py; ignore it here.
         extra = "ignore"
 
 
