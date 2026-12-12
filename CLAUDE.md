@@ -43,7 +43,8 @@ It is open source and local-first: users run one Docker container (`ghcr.io/deva
 ### Dashboard (`app/dashboard`)
 
 - `npm run dev` (port 5173, proxies `/api` to `localhost:8000`), `npm run build` (into `dist/`, served by the image).
-- `npm run build:landing` — the landing page only, into `dist-landing/`; `LANDING_BASE` sets the base path.
+- `npm run build:landing` — the public pages only, into `dist-landing/`: the landing page (`landing.html`) at `/` and the setup guide (`docs.html`, `src/pages/Docs.tsx`) at `docs/`; `LANDING_BASE` sets the base path.
+- `npm test` — unit tests for pure modules (`tests/*.test.ts`, Node 22+), such as the hero button's docking rule in `src/components/landing/dock.ts`.
 
 ## Extension Architecture
 

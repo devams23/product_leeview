@@ -15,7 +15,7 @@ export default defineConfig(({ mode }) => {
       build: {
         outDir: "dist-landing",
         emptyOutDir: true,
-        rollupOptions: { input: "landing.html" },
+        rollupOptions: { input: { landing: "landing.html", docs: "docs.html" } },
       },
     };
   }
