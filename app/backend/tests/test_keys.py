@@ -143,41 +143,41 @@ def client(store):
 
 
 def test_key_endpoints_never_return_a_key(client):
-    listed = client.get("/me/keys").json()
+    listed = client.get("/api/me/keys").json()
     assert listed["server_keys_allowed"] is False
     assert all(not v["saved"] for v in listed["keys"].values())
 
-    saved = client.put("/me/keys/nvidia_nim", json={"key": NIM_KEY})
+    saved = client.put("/api/me/keys/nvidia_nim", json={"key": NIM_KEY})
     assert saved.status_code == 200
     assert saved.json()["keys"]["nvidia_nim"] == {"saved": True, "hint": "…aaaa", "updated_at": saved.json()["keys"]["nvidia_nim"]["updated_at"]}
     assert NIM_KEY not in saved.text
-    assert NIM_KEY not in client.get("/me/keys").text
+    assert NIM_KEY not in client.get("/api/me/keys").text
 
-    removed = client.delete("/me/keys/nvidia_nim").json()
+    removed = client.delete("/api/me/keys/nvidia_nim").json()
     assert removed["keys"]["nvidia_nim"]["saved"] is False
 
 
 def test_key_endpoints_reject_bad_input(client):
-    assert client.put("/me/keys/openai", json={"key": NIM_KEY}).status_code == 404
-    assert client.put("/me/keys/deepgram", json={"key": "nope"}).status_code == 422
-    assert client.put("/me/keys/deepgram", json={"key": "x" * 2000}).status_code == 422
+    assert client.put("/api/me/keys/openai", json={"key": NIM_KEY}).status_code == 404
+    assert client.put("/api/me/keys/deepgram", json={"key": "nope"}).status_code == 422
+    assert client.put("/api/me/keys/deepgram", json={"key": "x" * 2000}).status_code == 422
 
 
 def test_session_needs_keys_before_the_mic_opens(client):
-    res = client.post("/sessions", json={"leetcode_slug": "two-sum", "leetcode_title": "Two Sum"})
+    res = client.post("/api/sessions", json={"leetcode_slug": "two-sum", "leetcode_title": "Two Sum"})
     assert res.status_code == 412
     assert res.json()["detail"]["code"] == "KEYS_MISSING"
     assert res.json()["detail"]["missing"] == ["llm", "deepgram"]
 
 
 def test_stt_token_needs_a_deepgram_key(client):
-    res = client.post("/stt/token")
+    res = client.post("/api/stt/token")
     assert res.status_code == 412
     assert res.json()["detail"]["missing"] == ["deepgram"]
 
 
 def test_stt_token_is_minted_from_the_users_key(client, monkeypatch):
-    client.put("/me/keys/deepgram", json={"key": DG_KEY})
+    client.put("/api/me/keys/deepgram", json={"key": DG_KEY})
     seen = {}
 
     async def fake_mint(api_key, ttl_seconds=60, transport=None):
@@ -185,7 +185,7 @@ def test_stt_token_is_minted_from_the_users_key(client, monkeypatch):
         return {"access_token": "temp-token", "expires_in": ttl_seconds}
 
     monkeypatch.setattr(main, "mint_stt_token", fake_mint)
-    res = client.post("/stt/token")
+    res = client.post("/api/stt/token")
 
     assert res.status_code == 200
     assert res.json()["access_token"] == "temp-token"
@@ -194,13 +194,13 @@ def test_stt_token_is_minted_from_the_users_key(client, monkeypatch):
 
 
 def test_stt_token_reports_a_rejected_key(client, monkeypatch):
-    client.put("/me/keys/deepgram", json={"key": DG_KEY})
+    client.put("/api/me/keys/deepgram", json={"key": DG_KEY})
 
     async def rejected(*_, **__):
         raise deepgram.DeepgramKeyRejected("401")
 
     monkeypatch.setattr(main, "mint_stt_token", rejected)
-    res = client.post("/stt/token")
+    res = client.post("/api/stt/token")
     assert res.status_code == 412
     assert res.json()["detail"]["code"] == "KEY_REJECTED"
 

@@ -33,15 +33,15 @@ def fail_with(monkeypatch, exc):
 
 def test_token_for_a_deleted_account_asks_for_sign_in(client, monkeypatch):
     fail_with(monkeypatch, APIError(USER_GONE))
-    res = client.post("/sessions", json=BODY)
+    res = client.post("/api/sessions", json=BODY)
     assert res.status_code == 401
 
 
 def test_other_foreign_key_failures_stay_server_errors(client, monkeypatch):
     fail_with(monkeypatch, APIError({**USER_GONE, "message": 'violates foreign key constraint "other_fkey"'}))
-    assert client.post("/sessions", json=BODY).status_code == 502
+    assert client.post("/api/sessions", json=BODY).status_code == 502
 
 
 def test_other_database_failures_stay_server_errors(client, monkeypatch):
     fail_with(monkeypatch, RuntimeError("connection reset"))
-    assert client.post("/sessions", json=BODY).status_code == 502
+    assert client.post("/api/sessions", json=BODY).status_code == 502

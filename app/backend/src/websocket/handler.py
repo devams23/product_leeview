@@ -26,7 +26,7 @@ from services.keys import (
     rejected_key_message,
     resolve_keys,
 )
-from services.supabase_client import (
+from storage import (
     get_session,
     load_resume_state,
     log_state_transition,
@@ -896,6 +896,8 @@ async def _claim(websocket: WebSocket, session_id: str, token: str, user_id: str
 
     try:
         session_data = (await asyncio.to_thread(get_session, token, session_id)).data
+        if not session_data:
+            raise LookupError("no such session")
     except Exception as e:
         # Unknown session or someone else's (RLS hides it): there is no problem to interview on.
         logger.error(f"[{session_id}] Failed to fetch session context: {e}")

@@ -11,7 +11,7 @@ SUPABASE_ENV = ("SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "SUPABASE_ANON_KEY"
 
 
 def test_settings_load_without_supabase_env(monkeypatch):
-    for name in SUPABASE_ENV:
+    for name in SUPABASE_ENV + ("DATA_DIR",):
         monkeypatch.delenv(name, raising=False)
     s = Settings(_env_file=None)
     assert s.storage == "sqlite"
