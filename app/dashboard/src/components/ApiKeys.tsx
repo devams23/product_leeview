@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useState, type FormEvent } from "react";
-import { keysApi, type KeysResponse, type KeyStatus, type Provider } from "../services/api";
+import { keysApi, type KeysResponse, type KeyStatus, type Provider, type ProviderSettings } from "../services/api";
 import { formatRelative } from "../lib/format";
 import { Button } from "./ui/Button";
 import { Card } from "./ui/Card";
@@ -31,6 +31,13 @@ const PROVIDERS: ProviderInfo[] = [
     placeholder: "sk-or-v1-…",
   },
   {
+    id: "openai_compatible",
+    name: "OpenAI or compatible",
+    role: "OpenAI, Groq, Together, a local Ollama or any server that speaks the OpenAI API. Set its address and model below.",
+    consoleUrl: "https://platform.openai.com/api-keys",
+    placeholder: "sk-… (any text for a local server)",
+  },
+  {
     id: "deepgram",
     name: "Deepgram",
     role: "Hears you (Flux speech-to-text) and gives the interviewer a voice.",
@@ -41,16 +48,100 @@ const PROVIDERS: ProviderInfo[] = [
 
 type Keys = Record<Provider, KeyStatus>;
 
+const MODEL_KEYS = "a model key (NVIDIA NIM, OpenRouter, or OpenAI or compatible)";
+
 /** What is still needed before an interview can start, in plain words. */
-function readiness(keys: Keys): { ready: boolean; text: string } {
-  const llm = keys.nvidia_nim.saved || keys.openrouter.saved;
+function readiness(keys: Keys, compatible: ProviderSettings): { ready: boolean; text: string } {
+  const compatibleReady = keys.openai_compatible.saved && !!compatible.base_url && !!compatible.model;
+  const models = [keys.nvidia_nim.saved, keys.openrouter.saved, compatibleReady].filter(Boolean).length;
   const voice = keys.deepgram.saved;
-  if (llm && voice) {
-    const backup = keys.nvidia_nim.saved && keys.openrouter.saved;
-    return { ready: true, text: backup ? "Ready, with OpenRouter as backup." : "Ready to interview." };
+  if (models > 0 && voice) {
+    return { ready: true, text: models > 1 ? "Ready, with a backup model." : "Ready to interview." };
   }
-  if (!llm && !voice) return { ready: false, text: "Add a Deepgram key and an NVIDIA NIM or OpenRouter key." };
-  return { ready: false, text: llm ? "Add a Deepgram key." : "Add an NVIDIA NIM or OpenRouter key." };
+  if (keys.openai_compatible.saved && !compatibleReady && models === 0) {
+    return { ready: false, text: "Set the address and model for your OpenAI-compatible server." };
+  }
+  if (models === 0 && !voice) return { ready: false, text: `Add a Deepgram key and ${MODEL_KEYS}.` };
+  return { ready: false, text: models > 0 ? "Add a Deepgram key." : `Add ${MODEL_KEYS}.` };
+}
+
+const INPUT =
+  "h-10 min-w-0 flex-1 rounded-btn border border-line-2 bg-ink-0 px-3 font-mono text-[13px] text-text-1 placeholder:text-text-3 focus:border-signal focus:outline-none";
+
+/** The address and model for the OpenAI-compatible provider. */
+function CompatibleSettings({
+  settings,
+  onSave,
+}: {
+  settings: ProviderSettings;
+  onSave: (next: ProviderSettings) => Promise<void>;
+}) {
+  const urlId = useId();
+  const modelId = useId();
+  const [baseUrl, setBaseUrl] = useState(settings.base_url);
+  const [model, setModel] = useState(settings.model);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+  const changed = baseUrl.trim() !== settings.base_url || model.trim() !== settings.model;
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setError(null);
+    setSaved(false);
+    try {
+      await onSave({ base_url: baseUrl.trim(), model: model.trim() });
+      setSaved(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-2 px-5 pb-4 sm:px-6">
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <label htmlFor={urlId} className="sr-only">
+          Base URL
+        </label>
+        <input
+          id={urlId}
+          value={baseUrl}
+          onChange={(e) => setBaseUrl(e.target.value)}
+          placeholder="https://api.openai.com/v1"
+          spellCheck={false}
+          autoComplete="off"
+          className={INPUT}
+        />
+        <label htmlFor={modelId} className="sr-only">
+          Model
+        </label>
+        <input
+          id={modelId}
+          value={model}
+          onChange={(e) => setModel(e.target.value)}
+          placeholder="gpt-4o-mini"
+          spellCheck={false}
+          autoComplete="off"
+          className={`${INPUT} sm:max-w-[200px]`}
+        />
+        <Button type="submit" size="md" variant="secondary" disabled={busy || !changed}>
+          {busy ? "Saving…" : "Save"}
+        </Button>
+      </div>
+      <p className="text-[13px] text-text-3">
+        A local Ollama is usually http://host.docker.internal:11434/v1 when LeeView runs in Docker.
+        {saved && !changed && <span className="text-ok"> Saved.</span>}
+      </p>
+      {error && (
+        <p role="alert" className="text-[13px] text-danger">
+          {error}
+        </p>
+      )}
+    </form>
+  );
 }
 
 function KeyRow({
@@ -176,16 +267,19 @@ function KeyRow({
   );
 }
 
-/** Bring-your-own-keys: the user's provider keys, saved encrypted on the server and never shown again. */
+/** Bring-your-own-keys: the provider keys, saved encrypted on this computer and never shown again. */
 export function ApiKeys() {
   const [data, setData] = useState<KeysResponse | null>(null);
+  const [compatible, setCompatible] = useState<ProviderSettings | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const load = useCallback(() => {
     setLoadError(null);
-    keysApi
-      .list()
-      .then(setData)
+    Promise.all([keysApi.list(), keysApi.getSettings("openai_compatible")])
+      .then(([keys, provider]) => {
+        setData(keys);
+        setCompatible(provider.settings);
+      })
       .catch((err: unknown) => setLoadError(err instanceof Error ? err.message : "Could not load your keys"));
   }, []);
 
@@ -195,7 +289,7 @@ export function ApiKeys() {
 
   if (loadError) return <ErrorBanner title="Your API keys did not load" message={loadError} onRetry={load} />;
 
-  if (!data) {
+  if (!data || !compatible) {
     return (
       <Card className="flex flex-col gap-4 p-5 sm:p-6">
         {PROVIDERS.map((p) => (
@@ -205,20 +299,29 @@ export function ApiKeys() {
     );
   }
 
-  const state = readiness(data.keys);
+  const state = readiness(data.keys, compatible);
 
   return (
     <div className="flex flex-col gap-3">
       <Card>
         <div className="divide-y divide-line">
           {PROVIDERS.map((info) => (
-            <KeyRow
-              key={info.id}
-              info={info}
-              status={data.keys[info.id]}
-              onSave={async (key) => apply(await keysApi.save(info.id, key))}
-              onRemove={async () => apply(await keysApi.remove(info.id))}
-            />
+            <div key={info.id}>
+              <KeyRow
+                info={info}
+                status={data.keys[info.id]}
+                onSave={async (key) => apply(await keysApi.save(info.id, key))}
+                onRemove={async () => apply(await keysApi.remove(info.id))}
+              />
+              {info.id === "openai_compatible" && (
+                <CompatibleSettings
+                  settings={compatible}
+                  onSave={async (next) =>
+                    setCompatible((await keysApi.saveSettings("openai_compatible", next)).settings)
+                  }
+                />
+              )}
+            </div>
           ))}
         </div>
       </Card>
