@@ -1,6 +1,6 @@
 # LeeView: local-first open-source distribution
 
-Date: 2026-12-12. Status: draft, awaiting owner approval.
+Date: 2026-12-12. Status: approved by the owner to proceed (reviewed against the code).
 
 ## Intent
 
@@ -120,6 +120,33 @@ Add `openai_compatible` with base URL, key and model fields in Settings. It reus
 - API prefix, static serving and SPA fallback get tests.
 - A fresh-machine run of the published image is the final acceptance test: one command, keys entered, one real interview with a debrief saved.
 
+### Reviewer fixes and calls (added after code cross-check)
+
+Auth and config (backend):
+- Local mode uses a constant user id `"local"`. `auth.py` and `config.py` stop requiring Supabase settings at import; Supabase config is only read when `STORAGE=supabase`.
+- The storage interface drops the `user_jwt` parameters. `/api` routes and the WebSocket accept requests with no token in local mode; `?token=` is optional.
+- Health moves to `/api/health` (the popup calls it).
+
+Extension:
+- Removing `authBridge` is not enough. `useAuth.ts` and `background.ts` get a no-auth mode so the overlay never shows "sign in".
+- Server address: the default stays `http://localhost:8000` and works with no prompt. A custom address is an advanced popup field, backed by `optional_host_permissions` and a `chrome.permissions.request` from a user gesture. `config.ts` constants become runtime values read from storage.
+- Unverified risk: LeetCode's CSP `connect-src` may block content-script fetches to the server. Verify early; if blocked, route REST calls through the background worker.
+
+Dashboard:
+- Data layer: `/api/sessions` returns the same row shape as the current Supabase `select` (sessions with debriefs, transcript and snapshots) plus a history-page endpoint matching `history_page`, so pages and `lib/insights.ts` need little change. `api.ts` uses relative `/api`. Supabase imports are removed from the default build (`Avatar`, `format.ts`, `useAuth`).
+- Routes: keep `/dashboard`, `/analytics`, `/history`, `/session/:id`; `/profile` stays the keys/settings page with a `/settings` redirect. `/` redirects to `/dashboard` locally. The SPA fallback excludes `/api`, `/health` and `/extension.zip`; unknown `/api/*` returns JSON 404; static mounts are registered last.
+- Landing build needs Vite `base` and router `basename` set to the Pages path, plus a `404.html` copy for deep links. Removing `AuthProvider` touches `App.tsx`, `AppShell` and `Profile`.
+
+Storage and keys:
+- SQLite: WAL mode, `busy_timeout`, and writes serialized through one lock or a short-lived connection per call, since the handler calls it from threads.
+- `keys.py` is reworked behind the interface. Fernet secret is auto-generated into `/data` when no env var is set. `openai_compatible` also needs base URL and model; these go in a small settings table next to the encrypted key.
+- `PROVIDERS` and the dashboard `Provider` type gain `openai_compatible`.
+
+Owner questions, settled as my calls:
+- Supabase mode stays in the tree and is not guaranteed to work at launch; no contract tests against a live Supabase, SQLite tests only.
+- Licence: MIT. Image: `ghcr.io/devams23/leeview` (owner taken from the repo remote).
+- Image platforms: amd64 and arm64 (QEMU), accepting a slow release build.
+
 ## What is left to the builder
 
 - Exact table layout for SQLite, as long as the dashboard's history, session detail and analytics keep working.
@@ -130,5 +157,4 @@ Add `openai_compatible` with base URL, key and model fields in Settings. It reus
 
 ## Open items for the owner
 
-- Licence choice (MIT assumed).
-- Image name and owner (`ghcr.io/<owner>/leeview`).
+- None blocking. Licence, image owner and Supabase scope are settled above as calls and can be changed later.
