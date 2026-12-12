@@ -1,7 +1,5 @@
-import { Fragment, useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
-import { useAuth } from "../hooks/useAuth";
-import { Button } from "../components/ui/Button";
+import { Fragment } from "react";
+import { buttonClass } from "../components/ui/Button";
 import { Brand } from "../components/ui/BrandMark";
 import { InterviewOrb, useInterviewScript } from "../components/landing/InterviewOrb";
 import { ExtensionAction } from "../components/ExtensionAction";
@@ -157,67 +155,28 @@ function ExampleDebrief() {
   );
 }
 
-interface StartActionProps {
-  onStart: () => void;
-  busy: boolean;
-  error: string | null;
-  className?: string;
-}
-
-function StartAction({ onStart, busy, error, className = "" }: StartActionProps) {
+function StartAction({ className = "" }: { className?: string }) {
   return (
     <div className={`flex flex-col gap-3 ${className}`}>
-      <button
-        type="button"
-        onClick={onStart}
-        disabled={busy}
-        className="group inline-flex h-[52px] items-center gap-4 rounded-card bg-signal pl-6 pr-1.5 text-[15px] font-medium text-signal-ink transition-colors hover:bg-signal-hover disabled:pointer-events-none disabled:opacity-40"
+      <a
+        href="#install"
+        className="group inline-flex h-[52px] items-center gap-4 rounded-card bg-signal pl-6 pr-1.5 text-[15px] font-medium text-signal-ink transition-colors hover:bg-signal-hover"
       >
-        Start a mock interview
+        Set up LeeView
         <span className="grid h-10 w-10 place-items-center rounded-btn bg-ink-0 text-signal transition-transform duration-200 group-hover:translate-x-0.5">
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
             <path d="M6 3l5 5-5 5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </span>
-      </button>
-      {error && (
-        <p role="alert" className="text-sm text-danger">
-          Sign-in did not complete: {error}
-        </p>
-      )}
-      <p className="text-[13px] text-text-3">
-        Free while in beta.{" "}
-        <a href="#install" className="text-text-2 underline underline-offset-4 transition-colors hover:text-text-1">
-          See how to install
-        </a>
-      </p>
+      </a>
+      <p className="text-[13px] text-text-3">Free and open source. Runs on your computer with your own API keys.</p>
     </div>
   );
 }
 
-export function Login() {
-  const { signInWithGoogle, authError } = useAuth();
-  const [params] = useSearchParams();
-  const fromExtension = params.get("from") === "extension";
-  const [busy, setBusy] = useState(false);
-  // A failed sign-in is reported beside the button that started it.
-  const [startedFromClose, setStartedFromClose] = useState(false);
+/** The public page that explains LeeView and how to run it. It has no sign-in: LeeView runs locally. */
+export function Landing() {
   const { line, spoken, phase } = useInterviewScript();
-
-  useEffect(() => {
-    if (!fromExtension) return;
-    try {
-      sessionStorage.setItem("lv:from-extension", "1");
-    } catch {
-      // Storage unavailable: the connected banner will not show.
-    }
-  }, [fromExtension]);
-
-  async function handleSignIn() {
-    setBusy(true);
-    await signInWithGoogle();
-    setBusy(false);
-  }
 
   return (
     <div className="relative min-h-screen overflow-x-clip bg-ink-0">
@@ -238,17 +197,9 @@ export function Login() {
             ))}
           </nav>
           <div className="flex items-center gap-2 justify-self-end">
-            <button
-              type="button"
-              onClick={handleSignIn}
-              disabled={busy}
-              className="hidden h-10 px-3 text-sm text-text-2 transition-colors hover:text-text-1 disabled:opacity-40 sm:block"
-            >
-              Sign in
-            </button>
-            <Button variant="primary" size="md" onClick={handleSignIn} disabled={busy}>
-              Start interview
-            </Button>
+            <a href="#install" className={buttonClass("primary", "md")}>
+              Get started
+            </a>
           </div>
         </div>
       </header>
@@ -260,26 +211,13 @@ export function Login() {
               <WaveGlyph />
               Voice mock interviews for LeetCode
             </p>
-            {fromExtension && (
-              <p role="note" className="rounded-btn bg-signal-soft px-3 py-2 text-[13px] text-signal">
-                Sign in to connect the LeeView extension.
-              </p>
-            )}
             <h1 className="font-display text-balance text-[46px] leading-none tracking-[-0.02em] text-text-1 sm:text-[72px] lg:text-[84px]">
               Practice the interview, not just the problem.
             </h1>
             <p className="max-w-[52ch] text-pretty text-[17px] leading-relaxed text-text-2 sm:text-[18px]">
               LeeView sits beside any LeetCode problem and questions you out loud, the way a real interviewer would.
             </p>
-            <StartAction
-              onStart={() => {
-                setStartedFromClose(false);
-                void handleSignIn();
-              }}
-              busy={busy}
-              error={startedFromClose ? null : authError}
-              className="mt-2 items-center"
-            />
+            <StartAction className="mt-2 items-center" />
           </div>
 
           <figure className="lv-orb-in relative mt-4 flex w-full flex-col items-center" aria-label="Example of an interview">
@@ -382,15 +320,7 @@ export function Login() {
             <h2 className="max-w-[13ch] text-balance font-display text-[52px] leading-none tracking-[-0.02em] text-text-1 sm:text-[84px] lg:text-[104px]">
               Say it out loud before it counts.
             </h2>
-            <StartAction
-              onStart={() => {
-                setStartedFromClose(true);
-                void handleSignIn();
-              }}
-              busy={busy}
-              error={startedFromClose ? authError : null}
-              className="items-start lg:items-end lg:pb-3"
-            />
+            <StartAction className="items-start lg:items-end lg:pb-3" />
           </div>
           <div className="flex flex-col gap-6 border-t border-line py-8 text-[13px] text-text-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-4">

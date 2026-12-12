@@ -1,4 +1,3 @@
-import type { User } from "@supabase/supabase-js";
 import type { InterviewSession } from "../types";
 
 export const SKILLS = [
@@ -196,15 +195,8 @@ export function suggestedProblem(suggestion: string): { title: string; url: stri
   return { title, url: leetcodeUrl(slug) };
 }
 
-export function firstName(user: User | null): string {
-  const meta = (user?.user_metadata ?? {}) as Record<string, unknown>;
-  const full = [meta.full_name, meta.name].find((v): v is string => typeof v === "string" && v.trim() !== "");
-  if (full) return full.trim().split(/\s+/)[0];
-  return user?.email?.split("@")[0] ?? "there";
-}
-
-export function initialOf(user: User | null): string {
-  return firstName(user).charAt(0).toUpperCase() || "?";
+export function initialOf(name: string): string {
+  return name.trim().charAt(0).toUpperCase() || "?";
 }
 
 export function greeting(now: Date = new Date()): string {

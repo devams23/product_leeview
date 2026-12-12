@@ -1,9 +1,8 @@
 import { useMemo } from "react";
-import { useAuth } from "../hooks/useAuth";
 import { useInterviews } from "../hooks/useInterviews";
 import { computeSummary, type Summary } from "../lib/stats";
 import { computeInsights, weeklyRhythm, type Insights } from "../lib/insights";
-import { firstName, formatRelative, formatScore, greeting } from "../lib/format";
+import { formatRelative, formatScore, greeting } from "../lib/format";
 import { Card } from "../components/ui/Card";
 import { ErrorBanner } from "../components/ui/ErrorBanner";
 import { OverviewSkeleton } from "../components/ui/Skeleton";
@@ -32,7 +31,6 @@ function headline(summary: Summary, insights: Insights, now: Date = new Date()):
 }
 
 export function Overview() {
-  const { user } = useAuth();
   const { interviews, loading, error, reload } = useInterviews();
   const summary = useMemo(() => computeSummary(interviews), [interviews]);
   const insights = useMemo(() => computeInsights(interviews), [interviews]);
@@ -45,7 +43,7 @@ export function Overview() {
     <div className="flex flex-col gap-8">
       <header className="flex flex-col gap-2">
         <h1 className="font-display text-[36px] leading-[1.05] tracking-[-0.03em] text-text-1 sm:text-[44px]">
-          {greeting()}, {firstName(user)}.
+          {greeting()}.
         </h1>
         {subline ? (
           <p className="text-[15px] text-text-2">{subline}</p>

@@ -1,10 +1,10 @@
 import { useExtensionInstalled } from "../hooks/useExtensionInstalled";
 import { buttonClass } from "./ui/Button";
 
-/** The Chrome Web Store listing. Empty until the extension is published. */
-export const EXTENSION_URL: string = import.meta.env.VITE_EXTENSION_URL ?? "";
+/** The extension zip: served by the local install, or a release download on the public page. */
+export const EXTENSION_URL: string = import.meta.env.VITE_EXTENSION_URL || "/extension.zip";
 
-/** The install button, which says so plainly when there is nothing to install from yet. */
+/** The download button, or a note that the extension is already in this browser. */
 export function ExtensionAction() {
   const installed = useExtensionInstalled();
 
@@ -19,17 +19,9 @@ export function ExtensionAction() {
     );
   }
 
-  if (!EXTENSION_URL) {
-    return (
-      <p className="inline-flex h-11 w-fit items-center rounded-btn border border-line-2 px-4 text-[14px] text-text-2">
-        Coming soon to the Chrome Web Store
-      </p>
-    );
-  }
-
   return (
-    <a href={EXTENSION_URL} target="_blank" rel="noreferrer" className={buttonClass("primary", "md", "w-fit")}>
-      Add to Chrome
+    <a href={EXTENSION_URL} download className={buttonClass("primary", "md", "w-fit")}>
+      Download the extension
     </a>
   );
 }

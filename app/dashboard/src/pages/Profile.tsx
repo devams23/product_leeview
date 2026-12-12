@@ -1,14 +1,11 @@
 import { useMemo, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { useAuth } from "../hooks/useAuth";
 import { useInterviews } from "../hooks/useInterviews";
 import { computeSummary } from "../lib/stats";
-import { formatDate, formatRelative, formatScore } from "../lib/format";
-import { Avatar } from "../components/ui/Avatar";
+import { formatRelative, formatScore } from "../lib/format";
 import { Card } from "../components/ui/Card";
 import { ErrorBanner } from "../components/ui/ErrorBanner";
 import { Skeleton } from "../components/ui/Skeleton";
-import { buttonClass } from "../components/ui/Button";
 import { ExtensionAction } from "../components/ExtensionAction";
 import { ApiKeys } from "../components/ApiKeys";
 
@@ -37,41 +34,22 @@ function Section({ title, description, children }: { title: string; description:
 const DASH = <span className="text-text-3">—</span>;
 
 export function Profile() {
-  const { user, signOut } = useAuth();
   const { interviews, loading, error, reload } = useInterviews();
   const summary = useMemo(() => computeSummary(interviews), [interviews]);
-
-  const meta = (user?.user_metadata ?? {}) as Record<string, unknown>;
-  const fullName = [meta.full_name, meta.name].find((v): v is string => typeof v === "string" && v.trim() !== "");
-  const provider = typeof user?.app_metadata?.provider === "string" ? user.app_metadata.provider : null;
 
   const scored = summary.skills.filter((s) => s.average !== null);
   const strongest = [...scored].sort((a, b) => (b.average ?? 0) - (a.average ?? 0))[0] ?? null;
 
   return (
     <div className="flex max-w-[860px] flex-col gap-8">
-      <header className="flex items-center gap-5">
-        <Avatar user={user} size={72} />
-        <div className="min-w-0">
-          <h1 className="truncate font-display text-[32px] leading-[1.1] tracking-[-0.02em] text-text-1 sm:text-[36px]">
-            {fullName ?? user?.email?.split("@")[0] ?? "Your profile"}
-          </h1>
-          {user?.created_at && (
-            <p className="mt-1 text-[14px] text-text-2">Practicing since {formatDate(user.created_at)}</p>
-          )}
-        </div>
+      <header>
+        <h1 className="font-display text-[32px] leading-[1.1] tracking-[-0.02em] text-text-1 sm:text-[36px]">
+          Settings
+        </h1>
+        <p className="mt-1 text-[14px] text-text-2">Everything here stays on this computer.</p>
       </header>
 
       {error && <ErrorBanner title="Your practice stats did not load" message={error} onRetry={reload} />}
-
-      <Section title="Account" description="How you sign in to LeeView.">
-        <Card>
-          <dl className="divide-y divide-line">
-            <Row label="Email">{user?.email ?? DASH}</Row>
-            <Row label="Signed in with">{provider ? provider.charAt(0).toUpperCase() + provider.slice(1) : DASH}</Row>
-          </dl>
-        </Card>
-      </Section>
 
       <Section title="Extension" description="Interviews run in a panel on LeetCode.">
         <Card className="flex items-center justify-between gap-6 px-5 py-2 sm:px-6">
@@ -82,7 +60,7 @@ export function Profile() {
 
       <Section
         title="API keys"
-        description="LeeView is open source and runs on your own keys. They are encrypted on the server and never shown again."
+        description="LeeView is open source and runs on your own keys. They are encrypted on this computer and never shown again."
       >
         <ApiKeys />
       </Section>
@@ -119,14 +97,6 @@ export function Profile() {
           >
             View analytics
           </Link>
-        </div>
-      </Section>
-
-      <Section title="Session" description="Signs you out on this browser.">
-        <div>
-          <button type="button" onClick={() => void signOut()} className={buttonClass("secondary", "md")}>
-            Sign out
-          </button>
         </div>
       </Section>
     </div>
