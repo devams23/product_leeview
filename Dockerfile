@@ -2,7 +2,8 @@
 #   docker run -p 127.0.0.1:8000:8000 -v leeview-data:/data ghcr.io/devams23/leeview
 
 # ---- 1. Build the dashboard and the extension ---------------------------------------------
-FROM node:22-slim AS web
+# The web build is the same on every platform, so it runs natively even in a multi-arch build.
+FROM --platform=$BUILDPLATFORM node:22-slim AS web
 
 WORKDIR /build/dashboard
 COPY app/dashboard/package.json app/dashboard/package-lock.json ./
