@@ -1,4 +1,4 @@
-import { BACKEND_URL } from "../config";
+import { getServerUrl } from "../serverAddress";
 import { TypedError } from "./errors";
 import { keyProblem } from "./serverErrors";
 
@@ -9,9 +9,9 @@ import { keyProblem } from "./serverErrors";
 export async function fetchSttToken(token: string): Promise<string> {
   let res: Response;
   try {
-    res = await fetch(`${BACKEND_URL}/stt/token`, {
+    res = await fetch(`${await getServerUrl()}/api/stt/token`, {
       method: "POST",
-      headers: { Authorization: `Bearer ${token}` },
+      headers: authHeaders(token),
     });
   } catch {
     throw new TypedError("BACKEND_UNREACHABLE");
@@ -22,6 +22,11 @@ export async function fetchSttToken(token: string): Promise<string> {
   const data = await res.json().catch(() => null);
   if (typeof data?.access_token !== "string" || !data.access_token) throw new TypedError("STT_FAILED");
   return data.access_token;
+}
+
+/** A Bearer header for a server that has sign-in; a local server has none and gets no header. */
+export function authHeaders(token: string): Record<string, string> {
+  return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
 /**

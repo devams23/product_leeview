@@ -1,0 +1,49 @@
+name: Landing page
+
+# Publishes only the public landing page (app/dashboard/landing.html) to
+# GitHub Pages. The dashboard itself ships inside the Docker image.
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app/dashboard
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: app/dashboard/package-lock.json
+      - run: npm ci
+      - run: npm run build:landing
+        env:
+          LANDING_BASE: /product_leeview/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: app/dashboard/dist-landing
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

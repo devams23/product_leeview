@@ -1,6 +1,6 @@
-import { BACKEND_URL, WS_URL } from "../config";
+import { getServerUrl, toWsUrl } from "../serverAddress";
 import { TypedError } from "./errors";
-import { keysError } from "./sttToken";
+import { authHeaders, keysError } from "./sttToken";
 import { REFUSAL_CODES, refusalProblem } from "./serverErrors";
 
 export class InterviewWebSocket {
@@ -19,10 +19,14 @@ export class InterviewWebSocket {
     onMessage: (msg: any) => void,
     onClose?: (ev: CloseEvent) => void,
   ): Promise<void> {
-    return new Promise<void>((resolve, reject) => {
-      const ws = new WebSocket(
-        `${WS_URL}/ws/interview/${encodeURIComponent(sessionId)}?token=${encodeURIComponent(token)}`,
-      );
+    return getServerUrl().then((server) => new Promise<void>((resolve, reject) => {
+      // disconnect() ran while the address was being read: never open the socket.
+      if (this.closedByUs) {
+        reject(new TypedError("CONNECTION_LOST"));
+        return;
+      }
+      const query = token ?`?token=${encodeURIComponent(token)}` : "";
+      const ws = new WebSocket(`${toWsUrl(server)}/api/ws/interview/${encodeURIComponent(sessionId)}${query}`);
       this.ws = ws;
       ws.binaryType = "arraybuffer";
       let opened = false;
@@ -58,7 +62,7 @@ export class InterviewWebSocket {
         }
         if (!this.closedByUs) onClose?.(ev);
       };
-    });
+    }));
   }
 
   send(data: object) {
@@ -100,12 +104,9 @@ export async function createSession(
 ): Promise<string> {
   let res: Response;
   try {
-    res = await fetch(`${BACKEND_URL}/sessions`, {
+    res = await fetch(`${await getServerUrl()}/api/sessions`, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
+      headers: { "Content-Type": "application/json", ...authHeaders(token) },
       body: JSON.stringify({
         leetcode_slug: slug,
         leetcode_title: title,

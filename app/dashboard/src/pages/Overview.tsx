@@ -1,15 +1,15 @@
 import { useMemo } from "react";
-import { useAuth } from "../hooks/useAuth";
 import { useInterviews } from "../hooks/useInterviews";
 import { computeSummary, type Summary } from "../lib/stats";
 import { computeInsights, weeklyRhythm, type Insights } from "../lib/insights";
-import { firstName, formatRelative, formatScore, greeting } from "../lib/format";
+import { formatRelative, formatScore, greeting } from "../lib/format";
 import { Card } from "../components/ui/Card";
 import { ErrorBanner } from "../components/ui/ErrorBanner";
 import { OverviewSkeleton } from "../components/ui/Skeleton";
 import { buttonClass } from "../components/ui/Button";
 import { RecentInterviews, ThisWeek, UpNext } from "../components/overview/OverviewPanels";
 import { ExtensionAction } from "../components/ExtensionAction";
+import { FirstRunPrompt } from "../components/FirstRunPrompt";
 import { useExtensionInstalled } from "../hooks/useExtensionInstalled";
 
 const ONBOARDING_LINK = "https://leetcode.com/problems/two-sum/";
@@ -32,7 +32,6 @@ function headline(summary: Summary, insights: Insights, now: Date = new Date()):
 }
 
 export function Overview() {
-  const { user } = useAuth();
   const { interviews, loading, error, reload } = useInterviews();
   const summary = useMemo(() => computeSummary(interviews), [interviews]);
   const insights = useMemo(() => computeInsights(interviews), [interviews]);
@@ -45,7 +44,7 @@ export function Overview() {
     <div className="flex flex-col gap-8">
       <header className="flex flex-col gap-2">
         <h1 className="font-display text-[36px] leading-[1.05] tracking-[-0.03em] text-text-1 sm:text-[44px]">
-          {greeting()}, {firstName(user)}.
+          {greeting()}.
         </h1>
         {subline ? (
           <p className="text-[15px] text-text-2">{subline}</p>
@@ -55,6 +54,8 @@ export function Overview() {
       </header>
 
       {error && <ErrorBanner title="Your interviews did not load" message={error} onRetry={reload} />}
+
+      <FirstRunPrompt />
 
       {loading ? (
         <OverviewSkeleton />
@@ -76,14 +77,14 @@ export function Overview() {
 function Onboarding() {
   const installed = useExtensionInstalled();
   const steps = [
-    { done: true, emphasis: false, title: "Sign in", body: "You are signed in to LeeView." },
+    { done: true, emphasis: false, title: "Run LeeView", body: "LeeView is running on this computer." },
     installed
       ? { done: true, emphasis: false, title: "Extension installed", body: "LeeView is in Chrome and ready on LeetCode." }
       : {
           done: false,
           emphasis: true,
           title: "Add the extension",
-          body: "Add it to Chrome and pin it to your toolbar so the panel is one click away.",
+          body: "Download it, unzip it, then choose Load unpacked at chrome://extensions with Developer mode on.",
         },
     {
       done: false,

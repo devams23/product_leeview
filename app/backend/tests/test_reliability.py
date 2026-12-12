@@ -49,7 +49,7 @@ def test_tts_recv_timeout(monkeypatch):
 
 def test_supabase_client_cached(monkeypatch):
     auth.supabase_for_user.cache_clear()
-    monkeypatch.setattr(auth, "create_client", lambda *args, **kwargs: object())
+    monkeypatch.setattr("supabase.create_client", lambda *args, **kwargs: object())
     first = auth.supabase_for_user("jwt-a")
     assert auth.supabase_for_user("jwt-a") is first
     assert auth.supabase_for_user("jwt-b") is not first

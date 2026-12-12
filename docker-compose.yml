@@ -1,0 +1,15 @@
+# docker compose up -d   then open http://localhost:8000
+services:
+  leeview:
+    image: ghcr.io/devams23/leeview:latest
+    # `docker compose up --build` builds from this checkout instead of pulling.
+    build: .
+    ports:
+      # Only this computer can reach it. Keys and interviews live in the volume.
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - leeview-data:/data
+    restart: unless-stopped
+
+volumes:
+  leeview-data:

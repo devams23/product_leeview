@@ -1,18 +1,14 @@
-import { useEffect, useState } from "react";
 import { NavLink, Outlet, Link } from "react-router-dom";
-import { useAuth } from "../../hooks/useAuth";
-import { firstName } from "../../lib/format";
+import { useLocalUser } from "../../hooks/useLocalUser";
 import {
   NAV_FOOTER,
   NAV_SECTIONS,
   PROFILE_NAV,
-  SIGN_OUT_ICON,
   START_ICON,
   START_INTERVIEW_URL,
   type NavItem,
 } from "../../lib/nav";
 import { Avatar } from "../ui/Avatar";
-import { buttonClass } from "../ui/Button";
 import { Brand, BrandMark, Wordmark } from "../ui/BrandMark";
 
 function Logo({ size }: { size: number }) {
@@ -20,36 +16,6 @@ function Logo({ size }: { size: number }) {
     <Link to="/dashboard" className="flex items-center rounded-chip">
       <Brand size={size} />
     </Link>
-  );
-}
-
-/** Shown once after the extension sends the user back from the sign-in page. */
-function ConnectedBanner() {
-  const [show, setShow] = useState(false);
-
-  useEffect(() => {
-    try {
-      if (sessionStorage.getItem("lv:from-extension") === "1") {
-        sessionStorage.removeItem("lv:from-extension");
-        setShow(true);
-      }
-    } catch {
-      // Storage unavailable (private mode): skip the banner.
-    }
-  }, []);
-
-  if (!show) return null;
-
-  return (
-    <div
-      role="status"
-      className="mb-6 flex items-center justify-between gap-4 rounded-btn border border-signal/20 bg-signal-soft px-4 py-3 text-[14px] text-text-1"
-    >
-      <p>Extension connected. Your LeetCode tab is ready — start your interview there.</p>
-      <button type="button" onClick={() => setShow(false)} className={buttonClass("ghost", "sm", "shrink-0")}>
-        Dismiss
-      </button>
-    </div>
   );
 }
 
@@ -81,8 +47,7 @@ function RailItem({ item }: { item: NavItem }) {
 }
 
 export function AppShell() {
-  const { user, signOut } = useAuth();
-  const name = firstName(user);
+  const { name } = useLocalUser();
   const mobileItems = [...NAV_SECTIONS.flatMap((s) => s.items), ...NAV_FOOTER].filter((i) => !i.soon);
 
   return (
@@ -125,7 +90,7 @@ export function AppShell() {
         <div className="mt-3 flex items-center">
           <NavLink
             to={PROFILE_NAV.to}
-            aria-label={`${name}, view profile`}
+            aria-label="Settings"
             className={({ isActive }) =>
               `flex min-w-[40px] flex-1 items-center rounded-btn transition-colors duration-150 ${
                 isActive ? "bg-ink-2" : "hover:bg-ink-2"
@@ -133,19 +98,10 @@ export function AppShell() {
             }
           >
             <span className={SLOT}>
-              <Avatar user={user} size={30} />
+              <Avatar name={name} size={30} />
             </span>
-            <span className="lv-rail-label min-w-0 truncate text-[13px] text-text-1">{name}</span>
+            <span className="lv-rail-label min-w-0 truncate text-[13px] text-text-1">Settings</span>
           </NavLink>
-          <button
-            type="button"
-            onClick={() => void signOut()}
-            aria-label="Sign out"
-            title="Sign out"
-            className={`lv-rail-label ${SLOT} rounded-btn text-text-3 hover:bg-ink-2 hover:text-text-1`}
-          >
-            {SIGN_OUT_ICON}
-          </button>
         </div>
       </aside>
 
@@ -168,17 +124,16 @@ export function AppShell() {
           </nav>
           <NavLink
             to={PROFILE_NAV.to}
-            aria-label="Profile"
+            aria-label="Settings"
             className="ml-1 rounded-full"
           >
-            <Avatar user={user} size={32} />
+            <Avatar name={name} size={32} />
           </NavLink>
         </div>
       </header>
 
       <div className="lg:pl-[76px]">
         <main className="mx-auto w-full max-w-[1120px] px-4 py-6 sm:px-6 lg:px-10 lg:py-10">
-          <ConnectedBanner />
           <Outlet />
         </main>
       </div>

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { supabase } from "../services/supabase";
+import { sessionsApi } from "../services/api";
 import type { HistoryPage, SessionStatus } from "../types";
 
 export const HISTORY_PAGE_SIZE = 10;
@@ -44,30 +44,30 @@ export function useHistoryPage() {
     let active = true;
     setState((s) => ({ ...s, loading: true, error: null }));
 
-    supabase
-      .rpc("history_page", {
-        p_search: search,
-        p_difficulty: filters.difficulty === "all" ? null : filters.difficulty,
-        p_status: filters.status === "all" ? null : filters.status,
-        p_sort: filters.sort,
-        p_limit: HISTORY_PAGE_SIZE,
-        p_offset: (page - 1) * HISTORY_PAGE_SIZE,
-        p_timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    sessionsApi
+      .history({
+        search,
+        difficulty: filters.difficulty === "all" ? null : filters.difficulty,
+        status: filters.status === "all" ? null : filters.status,
+        sort: filters.sort,
+        limit: HISTORY_PAGE_SIZE,
+        offset: (page - 1) * HISTORY_PAGE_SIZE,
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       })
-      .then(({ data, error }) => {
-        if (!active) return;
-        if (error) {
-          setState({ data: null, loading: false, error: error.message });
-          return;
-        }
-        const next = data as HistoryPage;
-        // The last row of the last page may have gone since the page was opened.
-        if (next.rows.length === 0 && next.total > 0) {
-          setPage(Math.ceil(next.total / HISTORY_PAGE_SIZE));
-          return;
-        }
-        setState({ data: next, loading: false, error: null });
-      });
+      .then(
+        (next) => {
+          if (!active) return;
+          // The last row of the last page may have gone since the page was opened.
+          if (next.rows.length === 0 && next.total > 0) {
+            setPage(Math.ceil(next.total / HISTORY_PAGE_SIZE));
+            return;
+          }
+          setState({ data: next, loading: false, error: null });
+        },
+        (err: Error) => {
+          if (active) setState({ data: null, loading: false, error: err.message });
+        },
+      );
 
     return () => {
       active = false;

@@ -6,7 +6,6 @@ import { useCollapsed, usePersistentPosition } from "../hooks/usePersistentPosit
 import type { Phase } from "../types";
 import { OverlayShell } from "../components/OverlayShell";
 import { Launcher } from "../components/Launcher";
-import { SignedOutCard } from "../components/SignedOutCard";
 import { ReadyCard } from "../components/ReadyCard";
 import { SetupCard } from "../components/SetupCard";
 import { PreparingCard } from "../components/PreparingCard";
@@ -68,9 +67,6 @@ export default function App() {
     return () => window.removeEventListener("keydown", onKey);
   }, [live]);
 
-  // Wait for the stored sign-in state before deciding what to show.
-  if (auth.status === "loading" && phase === "IDLE") return null;
-
   if (collapsed) {
     return (
       <Launcher
@@ -96,10 +92,6 @@ export default function App() {
         onRetry={() => {
           reset();
           void start();
-        }}
-        onSignIn={() => {
-          auth.openSignIn();
-          reset();
         }}
         onDismiss={reset}
       />
@@ -139,7 +131,7 @@ export default function App() {
         onEnd={end}
       />
     );
-  } else if (auth.status === "signed_in") {
+  } else {
     key = "ready";
     body = (
       <ReadyCard
@@ -149,15 +141,6 @@ export default function App() {
         onStart={() => {
           void start();
         }}
-      />
-    );
-  } else {
-    key = auth.status === "expired" ? "expired" : "signed_out";
-    body = (
-      <SignedOutCard
-        expired={auth.status === "expired"}
-        onSignIn={auth.openSignIn}
-        onReconnect={auth.reconnect}
       />
     );
   }

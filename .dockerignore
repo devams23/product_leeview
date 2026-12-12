@@ -1,0 +1,20 @@
+# Only app/ goes into the image; keep local builds, secrets and tooling out of the context.
+.git
+.github
+.claude
+.superpowers
+docs
+tests
+supabase
+**/node_modules
+**/dist
+**/dist-landing
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/*.pyc
+**/.env
+**/.env.*
+!**/.env.example
+**/*.db
+**/secret.key

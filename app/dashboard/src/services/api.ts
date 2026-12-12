@@ -1,8 +1,11 @@
-import { supabase } from "./supabase";
+import type { HistoryPage } from "../types";
+import type { RawSession } from "../lib/normalise";
 
-const BACKEND_URL = ((import.meta.env.VITE_BACKEND_URL as string | undefined) || "http://localhost:8000").replace(/\/$/, "");
+// Empty by default: the dashboard is served by the LeeView server itself, so /api is same-origin.
+// In development Vite proxies /api to localhost:8000 (vite.config.ts).
+const BACKEND_URL = ((import.meta.env.VITE_BACKEND_URL as string | undefined) ?? "").replace(/\/$/, "");
 
-export type Provider = "nvidia_nim" | "openrouter" | "deepgram";
+export type Provider = "nvidia_nim" | "openrouter" | "openai_compatible" | "deepgram";
 
 export interface KeyStatus {
   saved: boolean;
@@ -12,9 +15,24 @@ export interface KeyStatus {
 }
 
 export interface KeysResponse {
-  /** True when the server fills keys you have not saved with its own (private installs). */
+  /** True when the server fills keys you have not saved with its own. */
   server_keys_allowed: boolean;
   keys: Record<Provider, KeyStatus>;
+}
+
+export interface ProviderSettings {
+  base_url: string;
+  model: string;
+}
+
+export interface HistoryQuery {
+  search: string;
+  difficulty: string | null;
+  status: string | null;
+  sort: string;
+  limit: number;
+  offset: number;
+  timezone: string;
 }
 
 export class ApiError extends Error {
@@ -24,20 +42,16 @@ export class ApiError extends Error {
   }
 }
 
-/** Calls the LeeView backend as the signed-in user. */
+/** Calls the LeeView server. Local installs have one user and no sign-in, so no token is sent. */
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const { data } = await supabase.auth.getSession();
-  const token = data.session?.access_token;
-  if (!token) throw new ApiError("You are signed out", 401);
-
   let res: Response;
   try {
-    res = await fetch(`${BACKEND_URL}${path}`, {
+    res = await fetch(`${BACKEND_URL}/api${path}`, {
       ...init,
-      headers: { ...init.headers, Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      headers: { ...init.headers, "Content-Type": "application/json" },
     });
   } catch {
-    throw new ApiError("Could not reach the LeeView server", 0);
+    throw new ApiError("Could not reach the LeeView server. Is it running?", 0);
   }
   const body = await res.json().catch(() => null);
   if (!res.ok) throw new ApiError(errorMessage(body, res.status), res.status);
@@ -55,10 +69,40 @@ function errorMessage(body: unknown, status: number): string {
   return status >= 500 ? "The LeeView server had a problem" : "That request was not accepted";
 }
 
+export const api = {
+  get: <T>(path: string) => request<T>(path),
+};
+
 export const keysApi = {
   list: () => request<KeysResponse>("/me/keys"),
   // Save and remove answer with the updated statuses only.
   save: (provider: Provider, key: string) =>
     request<Pick<KeysResponse, "keys">>(`/me/keys/${provider}`, { method: "PUT", body: JSON.stringify({ key }) }),
   remove: (provider: Provider) => request<Pick<KeysResponse, "keys">>(`/me/keys/${provider}`, { method: "DELETE" }),
+  getSettings: (provider: "openai_compatible") =>
+    request<{ settings: ProviderSettings }>(`/me/providers/${provider}`),
+  saveSettings: (provider: "openai_compatible", settings: ProviderSettings) =>
+    request<{ settings: ProviderSettings }>(`/me/providers/${provider}`, {
+      method: "PUT",
+      body: JSON.stringify(settings),
+    }),
+};
+
+export const sessionsApi = {
+  /** Every session with its debrief: the Overview and Analytics data. */
+  all: () => request<{ sessions: RawSession[] }>("/sessions/all").then((r) => r.sessions),
+  /** One session with its debrief, transcript and code snapshots. */
+  get: (id: string) => request<RawSession>(`/sessions/${encodeURIComponent(id)}`),
+  history: (q: HistoryQuery) => {
+    const params = new URLSearchParams({
+      search: q.search,
+      sort: q.sort,
+      limit: String(q.limit),
+      offset: String(q.offset),
+      timezone: q.timezone,
+    });
+    if (q.difficulty) params.set("difficulty", q.difficulty);
+    if (q.status) params.set("status", q.status);
+    return request<HistoryPage>(`/sessions?${params}`);
+  },
 };

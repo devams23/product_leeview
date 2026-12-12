@@ -1,17 +1,43 @@
-import { Fragment, useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
-import { useAuth } from "../hooks/useAuth";
-import { Button } from "../components/ui/Button";
+import { Fragment } from "react";
+import { buttonClass } from "../components/ui/Button";
 import { Brand } from "../components/ui/BrandMark";
 import { InterviewOrb, useInterviewScript } from "../components/landing/InterviewOrb";
 import { ExtensionAction } from "../components/ExtensionAction";
 
-const NAV = [["Install", "#install"], ["How it works", "#how"], ["Debrief", "#debrief"]] as const;
+const NAV = [
+  ["Install", "#install"],
+  ["How it works", "#how"],
+  ["Debrief", "#debrief"],
+  ["Open source", "#open-source"],
+] as const;
 
-const SETUP_STEPS = [
-  { title: "Add LeeView to Chrome", body: "Install it from the Chrome Web Store." },
-  { title: "Pin it to your toolbar", body: "Click the puzzle piece beside the address bar, then the pin next to LeeView." },
-  { title: "Sign in", body: "Click the LeeView icon and sign in, so every interview saves to your account." },
+const REPO_URL = "https://github.com/devams23/product_leeview";
+const DOCKER_RUN = "docker run -p 127.0.0.1:8000:8000 -v leeview-data:/data ghcr.io/devams23/leeview";
+
+/** A YouTube embed URL for the demo, set at build time. The section is left out while it is empty. */
+const DEMO_VIDEO_URL: string = import.meta.env.VITE_DEMO_VIDEO_URL ?? "";
+
+const SETUP_STEPS: { title: string; body: string; code?: string }[] = [
+  {
+    title: "Start LeeView",
+    body: "With Docker running, paste this into a terminal. Your interviews stay in the leeview-data volume.",
+    code: DOCKER_RUN,
+  },
+  {
+    title: "Add your keys",
+    body: "Open localhost:8000, then Settings. Add a Deepgram key for voice and a model key: OpenAI, OpenRouter, NVIDIA NIM, or any OpenAI-compatible server.",
+  },
+  {
+    title: "Load the extension",
+    body: "Download and unzip it, open chrome://extensions, turn on Developer mode, then click Load unpacked and pick the folder.",
+  },
+];
+
+const FEATURES = [
+  { title: "Runs on your computer", body: "One Docker command starts the server and the dashboard. There is no account to create." },
+  { title: "Your keys, your models", body: "Bring a Deepgram key and the model you like. Keys are encrypted and never leave your machine except to call that provider." },
+  { title: "Your history stays local", body: "Transcripts, code and scores are saved in a SQLite file on your disk." },
+  { title: "Free and open source", body: "MIT licensed. Read the code, change the interviewer, send a pull request." },
 ];
 
 const STEPS = [
@@ -157,67 +183,28 @@ function ExampleDebrief() {
   );
 }
 
-interface StartActionProps {
-  onStart: () => void;
-  busy: boolean;
-  error: string | null;
-  className?: string;
-}
-
-function StartAction({ onStart, busy, error, className = "" }: StartActionProps) {
+function StartAction({ className = "" }: { className?: string }) {
   return (
     <div className={`flex flex-col gap-3 ${className}`}>
-      <button
-        type="button"
-        onClick={onStart}
-        disabled={busy}
-        className="group inline-flex h-[52px] items-center gap-4 rounded-card bg-signal pl-6 pr-1.5 text-[15px] font-medium text-signal-ink transition-colors hover:bg-signal-hover disabled:pointer-events-none disabled:opacity-40"
+      <a
+        href="#install"
+        className="group inline-flex h-[52px] items-center gap-4 rounded-card bg-signal pl-6 pr-1.5 text-[15px] font-medium text-signal-ink transition-colors hover:bg-signal-hover"
       >
-        Start a mock interview
+        Set up LeeView
         <span className="grid h-10 w-10 place-items-center rounded-btn bg-ink-0 text-signal transition-transform duration-200 group-hover:translate-x-0.5">
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
             <path d="M6 3l5 5-5 5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </span>
-      </button>
-      {error && (
-        <p role="alert" className="text-sm text-danger">
-          Sign-in did not complete: {error}
-        </p>
-      )}
-      <p className="text-[13px] text-text-3">
-        Free while in beta.{" "}
-        <a href="#install" className="text-text-2 underline underline-offset-4 transition-colors hover:text-text-1">
-          See how to install
-        </a>
-      </p>
+      </a>
+      <p className="text-[13px] text-text-3">Free and open source. Runs on your computer with your own API keys.</p>
     </div>
   );
 }
 
-export function Login() {
-  const { signInWithGoogle, authError } = useAuth();
-  const [params] = useSearchParams();
-  const fromExtension = params.get("from") === "extension";
-  const [busy, setBusy] = useState(false);
-  // A failed sign-in is reported beside the button that started it.
-  const [startedFromClose, setStartedFromClose] = useState(false);
+/** The public page that explains LeeView and how to run it. It has no sign-in: LeeView runs locally. */
+export function Landing() {
   const { line, spoken, phase } = useInterviewScript();
-
-  useEffect(() => {
-    if (!fromExtension) return;
-    try {
-      sessionStorage.setItem("lv:from-extension", "1");
-    } catch {
-      // Storage unavailable: the connected banner will not show.
-    }
-  }, [fromExtension]);
-
-  async function handleSignIn() {
-    setBusy(true);
-    await signInWithGoogle();
-    setBusy(false);
-  }
 
   return (
     <div className="relative min-h-screen overflow-x-clip bg-ink-0">
@@ -238,17 +225,9 @@ export function Login() {
             ))}
           </nav>
           <div className="flex items-center gap-2 justify-self-end">
-            <button
-              type="button"
-              onClick={handleSignIn}
-              disabled={busy}
-              className="hidden h-10 px-3 text-sm text-text-2 transition-colors hover:text-text-1 disabled:opacity-40 sm:block"
-            >
-              Sign in
-            </button>
-            <Button variant="primary" size="md" onClick={handleSignIn} disabled={busy}>
-              Start interview
-            </Button>
+            <a href="#install" className={buttonClass("primary", "md")}>
+              Get started
+            </a>
           </div>
         </div>
       </header>
@@ -260,26 +239,13 @@ export function Login() {
               <WaveGlyph />
               Voice mock interviews for LeetCode
             </p>
-            {fromExtension && (
-              <p role="note" className="rounded-btn bg-signal-soft px-3 py-2 text-[13px] text-signal">
-                Sign in to connect the LeeView extension.
-              </p>
-            )}
             <h1 className="font-display text-balance text-[46px] leading-none tracking-[-0.02em] text-text-1 sm:text-[72px] lg:text-[84px]">
               Practice the interview, not just the problem.
             </h1>
             <p className="max-w-[52ch] text-pretty text-[17px] leading-relaxed text-text-2 sm:text-[18px]">
               LeeView sits beside any LeetCode problem and questions you out loud, the way a real interviewer would.
             </p>
-            <StartAction
-              onStart={() => {
-                setStartedFromClose(false);
-                void handleSignIn();
-              }}
-              busy={busy}
-              error={startedFromClose ? null : authError}
-              className="mt-2 items-center"
-            />
+            <StartAction className="mt-2 items-center" />
           </div>
 
           <figure className="lv-orb-in relative mt-4 flex w-full flex-col items-center" aria-label="Example of an interview">
@@ -314,11 +280,16 @@ export function Login() {
                 Set up once, then just practice.
               </h2>
               <p className="mt-4 max-w-[40ch] text-[17px] leading-relaxed text-text-2">
-                LeeView runs in Chrome, right on the LeetCode page, so there's nothing else to open.
+                LeeView runs on your computer. The Chrome extension puts the interviewer right on the LeetCode page.
               </p>
               <div className="mt-auto pt-8">
                 <ExtensionAction />
-                <p className="mt-3 text-[13px] text-text-3">For Chrome on desktop, with a microphone</p>
+                <p className="mt-3 text-[13px] text-text-3">
+                  For Chrome on desktop, with a microphone.{" "}
+                  <a href={REPO_URL} className="text-text-2 underline underline-offset-4 hover:text-text-1">
+                    Source and docs on GitHub
+                  </a>
+                </p>
               </div>
             </div>
             <ol className="flex flex-col">
@@ -327,9 +298,14 @@ export function Login() {
                   <span aria-hidden="true" className="font-display text-[28px] leading-none tabular-nums text-text-3">
                     {i + 1}
                   </span>
-                  <div>
+                  <div className="min-w-0">
                     <p className="text-[17px] font-medium text-text-1">{step.title}</p>
                     <p className="mt-1.5 text-[14px] leading-relaxed text-text-2">{step.body}</p>
+                    {step.code && (
+                      <pre className="mt-3 overflow-x-auto rounded-btn border border-line-2 bg-ink-0 px-3 py-2.5 font-mono text-[12.5px] text-text-1">
+                        <code>{step.code}</code>
+                      </pre>
+                    )}
                   </div>
                 </li>
               ))}
@@ -374,6 +350,37 @@ export function Login() {
           </div>
           <ExampleDebrief />
         </section>
+
+        {DEMO_VIDEO_URL && (
+          <section id="demo" className="mx-auto mt-24 max-w-[1000px] scroll-mt-24 px-5 sm:mt-32 sm:px-8">
+            <div className="aspect-video overflow-hidden rounded-shell border border-line-2 bg-ink-1">
+              <iframe
+                src={DEMO_VIDEO_URL}
+                title="LeeView demo"
+                className="h-full w-full"
+                allow="encrypted-media; picture-in-picture"
+                allowFullScreen
+              />
+            </div>
+          </section>
+        )}
+
+        <section id="open-source" className="mx-auto mt-24 max-w-[1200px] scroll-mt-24 px-5 sm:mt-32 sm:px-8">
+          <h2 className="max-w-[20ch] font-display text-[32px] leading-[1.05] tracking-[-0.03em] text-text-1 sm:text-[44px]">
+            Open source, and it stays on your machine.
+          </h2>
+          <ul className="mt-10 grid gap-px overflow-hidden rounded-shell border border-line-2 bg-line-2 sm:grid-cols-2">
+            {FEATURES.map((feature) => (
+              <li key={feature.title} className="bg-ink-1 p-6">
+                <p className="text-[17px] font-medium text-text-1">{feature.title}</p>
+                <p className="mt-2 text-[14px] leading-relaxed text-text-2">{feature.body}</p>
+              </li>
+            ))}
+          </ul>
+          <a href={REPO_URL} className={buttonClass("secondary", "md", "mt-6 w-fit")}>
+            View on GitHub
+          </a>
+        </section>
       </main>
 
       <footer className="mt-28 border-t border-line sm:mt-40">
@@ -382,15 +389,7 @@ export function Login() {
             <h2 className="max-w-[13ch] text-balance font-display text-[52px] leading-none tracking-[-0.02em] text-text-1 sm:text-[84px] lg:text-[104px]">
               Say it out loud before it counts.
             </h2>
-            <StartAction
-              onStart={() => {
-                setStartedFromClose(true);
-                void handleSignIn();
-              }}
-              busy={busy}
-              error={startedFromClose ? authError : null}
-              className="items-start lg:items-end lg:pb-3"
-            />
+            <StartAction className="items-start lg:items-end lg:pb-3" />
           </div>
           <div className="flex flex-col gap-6 border-t border-line py-8 text-[13px] text-text-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-4">
@@ -403,7 +402,10 @@ export function Login() {
                   {label}
                 </a>
               ))}
-              <span>© 2026 LeeView</span>
+              <a href={REPO_URL} className="transition-colors hover:text-text-1">
+                GitHub
+              </a>
+              <span>MIT licence. Not affiliated with LeetCode.</span>
             </nav>
           </div>
         </div>

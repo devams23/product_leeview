@@ -538,11 +538,7 @@ export function useInterview(auth: AuthState): {
     for (let attempt = 0; attempt < WS_RECONNECT_ATTEMPTS; attempt++) {
       await delay(WS_RECONNECT_BASE_MS * 2 ** attempt);
       if (isStale()) return;
-      const token = authRef.current.token;
-      if (!token) {
-        fail(makeError("AUTH_EXPIRED"));
-        return;
-      }
+      const token = authRef.current.token ?? "";
       const ws = new InterviewWebSocket();
       wsRef.current = ws;
       try {
@@ -647,9 +643,7 @@ export function useInterview(auth: AuthState): {
 
   /** A fresh short-lived Deepgram token per socket, minted by the backend from the user's key. */
   function sttToken(): Promise<string> {
-    const token = authRef.current.token;
-    if (!token) return Promise.reject(new TypedError("AUTH_EXPIRED"));
-    return fetchSttToken(token);
+    return fetchSttToken(authRef.current.token ?? "");
   }
 
   /** Flux first; Nova-3 only when Flux fails to connect at all. Reconnects keep the same class. */
@@ -765,8 +759,10 @@ export function useInterview(auth: AuthState): {
       if (LIVE_PHASES.has(phaseRef.current)) setElapsed((s) => s + 1);
     }, ELAPSED_TICK_MS, true);
 
-    const { token, status } = authRef.current;
-    if (status !== "signed_in" || !token) {
+    const { status } = authRef.current;
+    // Empty on a local server, which has no sign-in.
+    const token = authRef.current.token ?? "";
+    if (status !== "signed_in") {
       fail(makeError("AUTH_EXPIRED"));
       return;
     }
