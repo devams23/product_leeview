@@ -1,35 +1,37 @@
-import { Fragment } from "react";
+import { Fragment, type ReactNode } from "react";
 import { buttonClass } from "../components/ui/Button";
 import { Brand } from "../components/ui/BrandMark";
 import { InterviewOrb, useInterviewScript } from "../components/landing/InterviewOrb";
 import { ExtensionAction } from "../components/ExtensionAction";
-
-const NAV = [
-  ["Install", "#install"],
-  ["How it works", "#how"],
-  ["Debrief", "#debrief"],
-  ["Open source", "#open-source"],
-] as const;
-
-const REPO_URL = "https://github.com/devams23/product_leeview";
-const DOCKER_RUN = "docker run -p 127.0.0.1:8000:8000 -v leeview-data:/data ghcr.io/devams23/leeview";
+import { CodeBlock } from "../components/landing/CodeBlock";
+import { CtaButton, useDockingCta } from "../components/landing/DockingCta";
+import { SiteHeader } from "../components/landing/SiteHeader";
+import { DOCKER_RUN, DOCS_URL, REPO_URL, sectionLinks } from "../components/landing/links";
 
 /** A YouTube embed URL for the demo, set at build time. The section is left out while it is empty. */
 const DEMO_VIDEO_URL: string = import.meta.env.VITE_DEMO_VIDEO_URL ?? "";
 
-const SETUP_STEPS: { title: string; body: string; code?: string }[] = [
+const SETUP_STEPS: { title: string; body: string; extra?: ReactNode }[] = [
   {
     title: "Start LeeView",
     body: "With Docker running, paste this into a terminal. Your interviews stay in the leeview-data volume.",
-    code: DOCKER_RUN,
+    extra: <CodeBlock code={DOCKER_RUN} className="mt-3" />,
   },
   {
     title: "Add your keys",
     body: "Open localhost:8000, then Settings. Add a Deepgram key for voice and a model key: OpenAI, OpenRouter, NVIDIA NIM, or any OpenAI-compatible server.",
   },
   {
-    title: "Load the extension",
-    body: "Download and unzip it, open chrome://extensions, turn on Developer mode, then click Load unpacked and pick the folder.",
+    title: "Add the Chrome extension",
+    body: "Download it and unzip it. Open chrome://extensions, turn on Developer mode, click Load unpacked and pick the leeview-extension folder.",
+    extra: (
+      <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">
+        <ExtensionAction />
+        <a href={`${DOCS_URL}#extension`} className="text-[14px] text-text-2 underline underline-offset-4 hover:text-text-1">
+          Show me each click
+        </a>
+      </div>
+    ),
   },
 ];
 
@@ -183,54 +185,28 @@ function ExampleDebrief() {
   );
 }
 
-function StartAction({ className = "" }: { className?: string }) {
-  return (
-    <div className={`flex flex-col gap-3 ${className}`}>
-      <a
-        href="#install"
-        className="group inline-flex h-[52px] items-center gap-4 rounded-card bg-signal pl-6 pr-1.5 text-[15px] font-medium text-signal-ink transition-colors hover:bg-signal-hover"
-      >
-        Set up LeeView
-        <span className="grid h-10 w-10 place-items-center rounded-btn bg-ink-0 text-signal transition-transform duration-200 group-hover:translate-x-0.5">
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <path d="M6 3l5 5-5 5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </span>
-      </a>
-      <p className="text-[13px] text-text-3">Free and open source. Runs on your computer with your own API keys.</p>
-    </div>
-  );
-}
+const START_NOTE = "Free and open source. Runs on your computer with your own API keys.";
 
 /** The public page that explains LeeView and how to run it. It has no sign-in: LeeView runs locally. */
 export function Landing() {
   const { line, spoken, phase } = useInterviewScript();
+  const cta = useDockingCta();
 
   return (
     <div className="relative min-h-screen overflow-x-clip bg-ink-0">
-      <header className="sticky top-0 z-30 border-b border-line bg-ink-0/80 backdrop-blur-md">
-        <div className="mx-auto grid h-[68px] max-w-[1200px] grid-cols-[1fr_auto] items-center px-5 sm:grid-cols-[1fr_auto_1fr] sm:px-8">
-          <a href="#top" aria-label="LeeView home" className="justify-self-start">
-            <Brand size={28} />
-          </a>
-          <nav aria-label="Page" className="hidden rounded-full border border-line-2 bg-ink-1/80 p-1 sm:flex">
-            {NAV.map(([label, href]) => (
-              <a
-                key={href}
-                href={href}
-                className="rounded-full px-4 py-1.5 text-[14px] text-text-2 transition-colors hover:bg-ink-3 hover:text-text-1"
-              >
-                {label}
-              </a>
-            ))}
-          </nav>
-          <div className="flex items-center gap-2 justify-self-end">
-            <a href="#install" className={buttonClass("primary", "md")}>
-              Get started
-            </a>
-          </div>
-        </div>
-      </header>
+      <SiteHeader
+        page="home"
+        headerRef={cta.headerRef}
+        wideAction={
+          // Empty until the hero's button scrolls up to the header and slides in here.
+          <CtaButton
+            ref={cta.dockRef}
+            size="dock"
+            className={`lv-cta-real ${cta.docked ? "" : "invisible"}`}
+          />
+        }
+      />
+      {cta.ghost}
 
       <main id="top" className="relative">
         <section className="mx-auto flex max-w-[1000px] flex-col items-center px-5 pt-14 text-center sm:px-8 sm:pt-20">
@@ -245,7 +221,10 @@ export function Landing() {
             <p className="max-w-[52ch] text-pretty text-[17px] leading-relaxed text-text-2 sm:text-[18px]">
               LeeView sits beside any LeetCode problem and questions you out loud, the way a real interviewer would.
             </p>
-            <StartAction className="mt-2 items-center" />
+            <div className="mt-2 flex flex-col items-center gap-3">
+              <CtaButton ref={cta.heroRef} size="hero" className={`lv-cta-real ${cta.docked ? "invisible" : ""}`} />
+              <p className="text-[13px] text-text-3">{START_NOTE}</p>
+            </div>
           </div>
 
           <figure className="lv-orb-in relative mt-4 flex w-full flex-col items-center" aria-label="Example of an interview">
@@ -274,25 +253,22 @@ export function Landing() {
         </section>
 
         <section id="install" className="mx-auto mt-24 max-w-[1200px] scroll-mt-24 px-5 sm:mt-32 sm:px-8">
-          <div className="grid gap-10 rounded-shell border border-line-2 bg-ink-1 p-6 sm:p-10 lg:grid-cols-[1fr_1.15fr] lg:gap-16">
-            <div className="flex flex-col items-start">
+          <div className="grid grid-cols-1 gap-10 rounded-shell border border-line-2 bg-ink-1 p-5 sm:p-10 lg:grid-cols-[1fr_1.15fr] lg:gap-16">
+            <div className="flex min-w-0 flex-col items-start">
               <h2 className="max-w-[14ch] font-display text-[32px] leading-[1.05] tracking-[-0.03em] text-text-1 sm:text-[44px]">
                 Set up once, then just practice.
               </h2>
               <p className="mt-4 max-w-[40ch] text-[17px] leading-relaxed text-text-2">
                 LeeView runs on your computer. The Chrome extension puts the interviewer right on the LeetCode page.
               </p>
-              <div className="mt-auto pt-8">
-                <ExtensionAction />
-                <p className="mt-3 text-[13px] text-text-3">
-                  For Chrome on desktop, with a microphone.{" "}
-                  <a href={REPO_URL} className="text-text-2 underline underline-offset-4 hover:text-text-1">
-                    Source and docs on GitHub
-                  </a>
-                </p>
+              <div className="mt-8">
+                <a href={DOCS_URL} className={buttonClass("secondary", "md")}>
+                  Read the setup guide
+                </a>
+                <p className="mt-3 text-[13px] text-text-3">Every step, with what to click. For Chrome on desktop, with a microphone.</p>
               </div>
             </div>
-            <ol className="flex flex-col">
+            <ol className="flex min-w-0 flex-col">
               {SETUP_STEPS.map((step, i) => (
                 <li key={step.title} className="flex gap-5 border-t border-line py-6 first:border-t-0 first:pt-0 last:pb-0">
                   <span aria-hidden="true" className="font-display text-[28px] leading-none tabular-nums text-text-3">
@@ -301,11 +277,7 @@ export function Landing() {
                   <div className="min-w-0">
                     <p className="text-[17px] font-medium text-text-1">{step.title}</p>
                     <p className="mt-1.5 text-[14px] leading-relaxed text-text-2">{step.body}</p>
-                    {step.code && (
-                      <pre className="mt-3 overflow-x-auto rounded-btn border border-line-2 bg-ink-0 px-3 py-2.5 font-mono text-[12.5px] text-text-1">
-                        <code>{step.code}</code>
-                      </pre>
-                    )}
+                    {step.extra}
                   </div>
                 </li>
               ))}
@@ -389,7 +361,10 @@ export function Landing() {
             <h2 className="max-w-[13ch] text-balance font-display text-[52px] leading-none tracking-[-0.02em] text-text-1 sm:text-[84px] lg:text-[104px]">
               Say it out loud before it counts.
             </h2>
-            <StartAction className="items-start lg:items-end lg:pb-3" />
+            <div className="flex flex-col items-start gap-3 lg:items-end lg:pb-3">
+              <CtaButton size="hero" />
+              <p className="text-[13px] text-text-3">{START_NOTE}</p>
+            </div>
           </div>
           <div className="flex flex-col gap-6 border-t border-line py-8 text-[13px] text-text-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-4">
@@ -397,7 +372,7 @@ export function Landing() {
               <span className="hidden sm:inline">Voice mock interviews for LeetCode</span>
             </div>
             <nav aria-label="Footer" className="flex flex-wrap items-center gap-x-6 gap-y-2">
-              {NAV.map(([label, href]) => (
+              {[...sectionLinks(true), ["Docs", DOCS_URL]].map(([label, href]) => (
                 <a key={href} href={href} className="transition-colors hover:text-text-1">
                   {label}
                 </a>
