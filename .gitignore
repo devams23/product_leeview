@@ -4,6 +4,7 @@ __pycache__/
 .env
 node_modules/
 dist/
+dist-landing/
 .vite/
 .venv
 .pytest_cache/
