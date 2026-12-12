@@ -66,7 +66,7 @@ Topology:
 ### Layout (one port, 8000)
 
 ```
-/                       static landing + setup docs (no login)
+/                       dashboard home (history); first run with no keys shows a setup prompt
 /history, /session/:id  dashboard pages (existing, static build)
 /settings               API keys (replaces the keys panel behind login)
 /api/...                backend REST (moved from /sessions, /me/keys, /stt/token)
@@ -89,13 +89,13 @@ Everything not under `/api` and not a file falls through to the dashboard's `ind
 
 Add `openai_compatible` with base URL, key and model fields in Settings. It reuses the existing chat-completions streaming code. The builder must verify the parameter differences on OpenAI's newer models (`max_completion_tokens`, restricted `temperature`) and handle them. Fallback order and the 60s cooldown are unchanged. The OpenRouter default model (`llama-3.2-3b-instruct:free`) is too weak and should be replaced with a sensible default.
 
-### The static front page (replaces the login page)
+### Landing page and first-run prompt
 
-- Same design system (tokens, fonts, components) as the current Login page and dashboard.
-- Content: what LeeView does, the feature list as it is today, then the setup steps: the `docker run` command, opening Settings to add keys, downloading and loading the extension, starting an interview on a LeetCode page.
-- The Google sign-in button, the sign-in redirect journey and the auth bridge are removed from the default build. The sign-in code stays in the repo for Supabase mode only, if it cannot be removed cleanly it is left in place and unused.
-- Extension download: a plain link to `/extension.zip` is kept inside the setup steps, because Load unpacked is impossible without it. (My call: the owner asked to remove "Chrome extension links", which I read as the sign-in related ones.)
-- Not affiliated with LeetCode, stated on the page.
+- The existing Login page (`app/dashboard/src/pages/Login.tsx`) is repurposed as the public landing page. Same design system. The Google sign-in button and Supabase calls are removed from it.
+- Content: what LeeView does, the current feature list, setup steps (the `docker run` command, adding keys in Settings, downloading and loading the extension, starting an interview on a LeetCode page), a slot for the launch video, and a line that LeeView is not affiliated with LeetCode.
+- **Local container:** `/` opens the dashboard directly. Users running it already know the product. With no keys saved, the dashboard shows a first-run prompt: add keys in Settings, plus the `/extension.zip` link and Load-unpacked steps.
+- **Public link:** the landing page alone is built with a second Vite mode (`landing`) and deployed to GitHub Pages by a workflow on pushes to `master`. It has no dashboard behind it, its extension link points to the GitHub Release zip, and the build sets a base path for the Pages URL.
+- Sign-in code stays in the repo for Supabase mode only. If it cannot be removed cleanly, it is left in place and unused.
 
 ### Extension
 
@@ -109,6 +109,8 @@ Add `openai_compatible` with base URL, key and model fields in Settings. It reus
 - `ci.yml` on pull requests and pushes: backend `pytest`, extension `npm test` and `npm run build`, dashboard `npm run build`. Free on a public repo.
 - `release.yml` on tags `v*`: multi-stage Docker build (Node builds dashboard and extension, Python image serves them), pushed to `ghcr.io/<owner>/leeview` tagged with the version and `latest`, for amd64 and arm64. It also attaches the extension zip to the GitHub Release.
 - GHCR is free for public images. The package is made public once, by hand, after the first publish.
+- `pages.yml` on pushes to `master`: builds the `landing` mode and publishes it to GitHub Pages (enable Pages once, Source: GitHub Actions).
+- Nothing is published from a feature branch. Releases and Pages only run from `master` or version tags.
 - `docker-compose.yml` is provided for contributors (`docker compose up --build`).
 
 ### Testing
