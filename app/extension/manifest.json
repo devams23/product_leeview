@@ -3,11 +3,18 @@
   "name": "LeeView AI Mock Interview",
   "version": "1.0.0",
   "description": "Transform any LeetCode problem into a real-time AI mock interview.",
-  "permissions": ["activeTab", "storage"],
+  "permissions": [
+    "activeTab",
+    "storage"
+  ],
   "host_permissions": [
     "wss://api.deepgram.com/*",
-    "ws://localhost:8000/*",
-    "http://localhost:8000/*"
+    "http://localhost:8000/*",
+    "ws://localhost:8000/*"
+  ],
+  "optional_host_permissions": [
+    "http://*/*",
+    "https://*/*"
   ],
   "icons": {
     "16": "icons/icon-16.png",
@@ -30,21 +37,33 @@
   },
   "content_scripts": [
     {
-      "matches": ["*://leetcode.com/problems/*"],
-      "js": ["content.js"]
+      "matches": [
+        "*://leetcode.com/problems/*"
+      ],
+      "js": [
+        "content.js"
+      ]
     },
     {
-      "matches": ["*://leetcode.com/problems/*"],
-      "js": ["editorBridge.js"],
+      "matches": [
+        "*://leetcode.com/problems/*"
+      ],
+      "js": [
+        "editorBridge.js"
+      ],
       "world": "MAIN"
     },
     {
-      "matches": ["http://localhost:5173/*"],
-      "js": ["authBridge.js"]
+      "matches": [
+        "http://localhost:8000/*",
+        "http://127.0.0.1:8000/*"
+      ],
+      "js": [
+        "dashboardMarker.js"
+      ]
     }
   ],
-
   "content_security_policy": {
-    "extension_pages": "script-src 'self'; connect-src 'self' wss://api.deepgram.com ws://localhost:8000 http://localhost:8000;"
+    "extension_pages": "script-src 'self'; object-src 'self'; connect-src 'self' http: https:;"
   }
 }
