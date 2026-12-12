@@ -1,6 +1,5 @@
 import { useEffect, useState, type CSSProperties, type ReactNode, type Ref } from "react";
 import { Brand } from "../ui/BrandMark";
-import { buttonClass } from "../ui/Button";
 import { DOCS_URL, HOME_URL, REPO_URL, sectionLinks } from "./links";
 
 interface SiteHeaderProps {
@@ -57,12 +56,7 @@ export function SiteHeader({ page, wideAction, headerRef }: SiteHeaderProps) {
 
         <div className="hidden min-w-0 justify-self-end lg:flex">{wideAction}</div>
 
-        <div className="flex items-center gap-2 justify-self-end lg:hidden">
-          {onHome && (
-            <a href={DOCS_URL} className={buttonClass("primary", "md")}>
-              Get started
-            </a>
-          )}
+        <div className="justify-self-end lg:hidden">
           <MeterButton open={open} onToggle={() => setOpen((value) => !value)} />
         </div>
       </div>
@@ -102,8 +96,8 @@ export function SiteHeader({ page, wideAction, headerRef }: SiteHeaderProps) {
 }
 
 /**
- * The menu button is a small voice meter rather than three lines: four bars of uneven height that talk
- * under the pointer. Open, the outer two fall away and the middle two lean into a cross.
+ * The menu button is a level meter on its side: three lines of uneven length that talk under the
+ * pointer. Open, the middle one falls away and the outer two cross.
  */
 function MeterButton({ open, onToggle }: { open: boolean; onToggle: () => void }) {
   return (
@@ -114,10 +108,9 @@ function MeterButton({ open, onToggle }: { open: boolean; onToggle: () => void }
       aria-controls="site-menu"
       aria-label={open ? "Close menu" : "Open menu"}
       data-open={open || undefined}
-      className="lv-meter grid h-10 w-10 place-items-center rounded-full border border-line-2 bg-ink-1 transition-colors hover:border-white/25 hover:bg-ink-2"
+      className="lv-meter grid h-10 w-10 place-items-center rounded-btn border border-line-2 bg-ink-1 transition-colors hover:border-white/25 hover:bg-ink-2"
     >
       <span className="lv-meter-bars" aria-hidden="true">
-        <span />
         <span />
         <span />
         <span />

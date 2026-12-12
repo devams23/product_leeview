@@ -295,59 +295,65 @@
   }
 }
 
-/* Public pages: the menu button is a voice meter. Four uneven bars, the third in signal orange. */
+/* Public pages: the menu button is a level meter on its side. Three lines like a menu icon, but of
+   uneven length, the middle one in signal orange. */
 .lv-meter-bars {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  width: 20px;
-  height: 18px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  width: 18px;
 }
 
 .lv-meter-bars > span {
   display: block;
-  width: 2px;
-  height: var(--h);
-  border-radius: 999px;
+  width: var(--w);
+  height: 2px;
+  border-radius: 1px;
   background: var(--color-text-1);
+  transform-origin: left center;
   transition:
-    height 300ms cubic-bezier(0.16, 1, 0.3, 1),
+    width 300ms cubic-bezier(0.16, 1, 0.3, 1),
     transform 380ms cubic-bezier(0.16, 1, 0.3, 1),
     opacity 220ms ease,
     background-color 220ms ease;
 }
 
-.lv-meter-bars > span:nth-child(1) { --h: 6px; }
-.lv-meter-bars > span:nth-child(2) { --h: 14px; }
-.lv-meter-bars > span:nth-child(3) { --h: 9px; background: var(--color-signal); }
-.lv-meter-bars > span:nth-child(4) { --h: 12px; }
+.lv-meter-bars > span:nth-child(1) { --w: 18px; }
+.lv-meter-bars > span:nth-child(2) { --w: 11px; background: var(--color-signal); }
+.lv-meter-bars > span:nth-child(3) { --w: 15px; }
 
-/* Under the pointer it talks, the way the wave in the hero badge does. */
+/* Under the pointer the lines talk, each to its own beat. */
 .lv-meter:not([data-open]):hover .lv-meter-bars > span,
 .lv-meter:not([data-open]):focus-visible .lv-meter-bars > span {
-  animation: lv-wave 520ms ease-in-out infinite alternate;
+  animation: lv-level 520ms ease-in-out infinite alternate;
 }
-.lv-meter-bars > span:nth-child(2) { animation-delay: -180ms; }
-.lv-meter-bars > span:nth-child(3) { animation-delay: -360ms; }
-.lv-meter-bars > span:nth-child(4) { animation-delay: -90ms; }
+.lv-meter-bars > span:nth-child(2) { animation-delay: -260ms; }
+.lv-meter-bars > span:nth-child(3) { animation-delay: -120ms; }
 
-/* Open: the outer bars fall silent and the middle two lean into a cross. */
-.lv-meter[data-open] .lv-meter-bars > span:nth-child(1),
-.lv-meter[data-open] .lv-meter-bars > span:nth-child(4) {
-  opacity: 0;
-  transform: scaleY(0);
+@keyframes lv-level {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0.5); }
+}
+
+/* Open: the middle line falls silent and the outer two cross. */
+.lv-meter[data-open] .lv-meter-bars > span {
+  width: 18px;
+  transform-origin: center;
+}
+
+.lv-meter[data-open] .lv-meter-bars > span:nth-child(1) {
+  background: var(--color-signal);
+  transform: translateY(6px) rotate(45deg);
 }
 
 .lv-meter[data-open] .lv-meter-bars > span:nth-child(2) {
-  height: 18px;
-  background: var(--color-signal);
-  transform: translateX(2.5px) rotate(45deg);
+  opacity: 0;
+  transform: scaleX(0);
 }
 
 .lv-meter[data-open] .lv-meter-bars > span:nth-child(3) {
-  height: 18px;
-  transform: translateX(-2.5px) rotate(-45deg);
+  transform: translateY(-6px) rotate(-45deg);
 }
 
 /* Menu links arrive one after another, like the words of the sample interview. */

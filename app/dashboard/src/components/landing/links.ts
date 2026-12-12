@@ -13,7 +13,6 @@ export const DOCKER_RUN =
 export function sectionLinks(onHome: boolean): [label: string, href: string][] {
   const at = (id: string) => (onHome ? `#${id}` : `${HOME_URL}#${id}`);
   return [
-    ["Install", at("install")],
     ["How it works", at("how")],
     ["Debrief", at("debrief")],
     ["Open source", at("open-source")],

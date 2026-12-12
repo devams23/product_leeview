@@ -1,39 +1,13 @@
-import { Fragment, type ReactNode } from "react";
+import { Fragment } from "react";
 import { buttonClass } from "../components/ui/Button";
 import { Brand } from "../components/ui/BrandMark";
 import { InterviewOrb, useInterviewScript } from "../components/landing/InterviewOrb";
-import { ExtensionAction } from "../components/ExtensionAction";
-import { CodeBlock } from "../components/landing/CodeBlock";
 import { CtaButton, useDockingCta } from "../components/landing/DockingCta";
 import { SiteHeader } from "../components/landing/SiteHeader";
-import { DOCKER_RUN, DOCS_URL, REPO_URL, sectionLinks } from "../components/landing/links";
+import { DOCS_URL, REPO_URL, sectionLinks } from "../components/landing/links";
 
 /** A YouTube embed URL for the demo, set at build time. The section is left out while it is empty. */
 const DEMO_VIDEO_URL: string = import.meta.env.VITE_DEMO_VIDEO_URL ?? "";
-
-const SETUP_STEPS: { title: string; body: string; extra?: ReactNode }[] = [
-  {
-    title: "Start LeeView",
-    body: "With Docker running, paste this into a terminal. Your interviews stay in the leeview-data volume.",
-    extra: <CodeBlock code={DOCKER_RUN} className="mt-3" />,
-  },
-  {
-    title: "Add your keys",
-    body: "Open localhost:8000, then Settings. Add a Deepgram key for voice and a model key: OpenAI, OpenRouter, NVIDIA NIM, or any OpenAI-compatible server.",
-  },
-  {
-    title: "Add the Chrome extension",
-    body: "Download it and unzip it. Open chrome://extensions, turn on Developer mode, click Load unpacked and pick the leeview-extension folder.",
-    extra: (
-      <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">
-        <ExtensionAction />
-        <a href={`${DOCS_URL}#extension`} className="text-[14px] text-text-2 underline underline-offset-4 hover:text-text-1">
-          Show me each click
-        </a>
-      </div>
-    ),
-  },
-];
 
 const FEATURES = [
   { title: "Runs on your computer", body: "One Docker command starts the server and the dashboard. There is no account to create." },
@@ -250,39 +224,6 @@ export function Landing() {
               </div>
             </figcaption>
           </figure>
-        </section>
-
-        <section id="install" className="mx-auto mt-24 max-w-[1200px] scroll-mt-24 px-5 sm:mt-32 sm:px-8">
-          <div className="grid grid-cols-1 gap-10 rounded-shell border border-line-2 bg-ink-1 p-5 sm:p-10 lg:grid-cols-[1fr_1.15fr] lg:gap-16">
-            <div className="flex min-w-0 flex-col items-start">
-              <h2 className="max-w-[14ch] font-display text-[32px] leading-[1.05] tracking-[-0.03em] text-text-1 sm:text-[44px]">
-                Set up once, then just practice.
-              </h2>
-              <p className="mt-4 max-w-[40ch] text-[17px] leading-relaxed text-text-2">
-                LeeView runs on your computer. The Chrome extension puts the interviewer right on the LeetCode page.
-              </p>
-              <div className="mt-8">
-                <a href={DOCS_URL} className={buttonClass("secondary", "md")}>
-                  Read the setup guide
-                </a>
-                <p className="mt-3 text-[13px] text-text-3">Every step, with what to click. For Chrome on desktop, with a microphone.</p>
-              </div>
-            </div>
-            <ol className="flex min-w-0 flex-col">
-              {SETUP_STEPS.map((step, i) => (
-                <li key={step.title} className="flex gap-5 border-t border-line py-6 first:border-t-0 first:pt-0 last:pb-0">
-                  <span aria-hidden="true" className="font-display text-[28px] leading-none tabular-nums text-text-3">
-                    {i + 1}
-                  </span>
-                  <div className="min-w-0">
-                    <p className="text-[17px] font-medium text-text-1">{step.title}</p>
-                    <p className="mt-1.5 text-[14px] leading-relaxed text-text-2">{step.body}</p>
-                    {step.extra}
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </div>
         </section>
 
         <section id="how" className="mx-auto mt-24 max-w-[1200px] scroll-mt-24 px-5 sm:mt-32 sm:px-8">
