@@ -5,6 +5,8 @@ import tempfile
 # A throwaway data dir, so nothing a test does can write a database or secret into /data.
 os.environ.setdefault("DATA_DIR", tempfile.mkdtemp(prefix="leeview-tests-"))
 os.environ.setdefault("SUPABASE_URL", "https://test.supabase.co")
+# TestClient sends Host: testserver unless a test sets its own base_url.
+os.environ.setdefault("ALLOWED_HOSTS", "localhost,127.0.0.1,testserver")
 for name in (
     "DEEPGRAM_API_KEY",
     "NVIDIA_NIM_API_KEY",

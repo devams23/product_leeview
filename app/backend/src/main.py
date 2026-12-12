@@ -6,9 +6,11 @@ from typing import Annotated, Optional
 
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Query, WebSocket
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from pydantic import BaseModel, Field
 
 from config import get_settings
+from request_guard import split_list, websocket_origin_allowed
 from auth import TokenPayload, get_current_user, get_raw_jwt, local_mode, user_for_token
 from websocket.handler import handle_interview_websocket
 from services.deepgram import DeepgramKeyRejected, mint_stt_token
@@ -75,7 +77,10 @@ elif settings.llm_provider.lower() == "nvidia_nim":
 else:
     logger.info("LLM provider: %s", settings.llm_provider)
 
-_cors_origins = [o.strip() for o in settings.cors_origins.split(",") if o.strip()] or ["*"]
+_cors_origins = split_list(settings.cors_origins)
+_allowed_hosts = split_list(settings.allowed_hosts) or ["localhost", "127.0.0.1"]
+if "*" not in _allowed_hosts:
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=_allowed_hosts)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=_cors_origins,
@@ -297,6 +302,10 @@ async def session_detail(session_id: str, user: TokenPayload = Depends(get_curre
 
 @api.websocket("/ws/interview/{session_id}")
 async def interview_ws(websocket: WebSocket, session_id: str, token: Optional[str] = Query(None)):
+    # WebSockets skip CORS: refuse pages other than LeetCode, the extension and this dashboard.
+    if not websocket_origin_allowed(websocket.headers.get("origin"), websocket.headers.get("host"), _cors_origins):
+        await websocket.close(code=1008, reason="Origin not allowed")
+        return
     # Local mode has one user and no token; Supabase mode verifies the JWT in ?token=.
     try:
         user = user_for_token(token)

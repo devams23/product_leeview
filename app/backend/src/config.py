@@ -45,8 +45,13 @@ class Settings(BaseSettings):
     supabase_jwt_secret: str = ""
     backend_host: str = "0.0.0.0"
     backend_port: int = 8000
-    # Comma-separated list of allowed browser origins. "*" is dev-only.
-    cors_origins: str = "*"
+    # Comma-separated browser origins that may call the API from another site (the extension runs on
+    # leetcode.com). The dashboard is same-origin and the extension popup has host permissions, so
+    # neither needs to be listed. Never "*" in local mode: there is no sign-in, so any page could use your keys.
+    cors_origins: str = "https://leetcode.com"
+    # Comma-separated Host names the server answers to (ports ignored). Blocks DNS rebinding.
+    # Add a name here to reach the server under another one; "*" turns the check off.
+    allowed_hosts: str = "localhost,127.0.0.1"
 
     @model_validator(mode="after")
     def _supabase_needs_its_settings(self):

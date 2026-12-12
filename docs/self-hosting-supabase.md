@@ -16,6 +16,7 @@ SUPABASE_ANON_KEY=...
 SUPABASE_JWT_SECRET=...
 KEY_ENCRYPTION_KEY=...        # required in this mode; no secret is generated
 CORS_ORIGINS=https://your-dashboard.example,https://leetcode.com
+ALLOWED_HOSTS=api.your-domain.example
 ```
 
 The server refuses to start if any Supabase value is missing. Apply every file in
