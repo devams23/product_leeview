@@ -208,10 +208,16 @@ async def stt_token(user: TokenPayload = Depends(get_current_user)):
     _require_keys(keys, needs_llm=False)
     try:
         return await mint_stt_token(keys.deepgram, settings.stt_token_ttl_s)
-    except DeepgramKeyRejected:
+    except DeepgramKeyRejected as exc:
+        message = (
+            "Your Deepgram key can't create voice tokens. In the Deepgram console, make a new key "
+            "with the Member role (or higher) and save it in LeeView Settings."
+            if exc.status == 403
+            else "Deepgram rejected your API key. Check or replace it in LeeView Settings."
+        )
         raise HTTPException(
             status_code=412,
-            detail={"code": "KEY_REJECTED", "missing": ["deepgram"], "message": "Deepgram rejected your API key. Check or replace it on your LeeView profile."},
+            detail={"code": "KEY_REJECTED", "missing": ["deepgram"], "message": message},
         )
     except Exception as exc:
         logger.error(f"Could not mint a Deepgram token: {type(exc).__name__}: {exc}")

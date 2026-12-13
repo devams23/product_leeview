@@ -203,6 +203,18 @@ def test_stt_token_reports_a_rejected_key(client, monkeypatch):
     res = client.post("/api/stt/token")
     assert res.status_code == 412
     assert res.json()["detail"]["code"] == "KEY_REJECTED"
+    assert "Member" not in res.json()["detail"]["message"]
+
+
+def test_stt_token_says_a_403_key_lacks_the_member_role(client, monkeypatch):
+    # Deepgram answers 403 when the key is valid but its role cannot mint tokens.
+    client.put("/api/me/keys/deepgram", json={"key": DG_KEY})
+    monkeypatch.setattr(main, "mint_stt_token", lambda *a, **k: deepgram.mint_stt_token(
+        DG_KEY, transport=httpx.MockTransport(lambda r: httpx.Response(403, json={"err": "forbidden"}))))
+    res = client.post("/api/stt/token")
+    assert res.status_code == 412
+    assert res.json()["detail"]["code"] == "KEY_REJECTED"
+    assert "Member" in res.json()["detail"]["message"]
 
 
 # --- Deepgram token grant, on a scripted transport ---

@@ -94,6 +94,11 @@ GRANT_URL = "https://api.deepgram.com/v1/auth/grant"
 class DeepgramKeyRejected(Exception):
     """Deepgram refused the key (wrong, revoked, or not allowed to mint tokens)."""
 
+    def __init__(self, message: str, status: int = 401):
+        super().__init__(message)
+        # 403: the key is real but its role (below Member) cannot mint tokens.
+        self.status = status
+
 
 async def mint_stt_token(
     api_key: str, ttl_seconds: int = 60, transport: Optional[httpx.AsyncBaseTransport] = None,
@@ -110,7 +115,7 @@ async def mint_stt_token(
             json={"ttl_seconds": ttl_seconds},
         )
     if response.status_code in (401, 403):
-        raise DeepgramKeyRejected(f"Deepgram rejected the key ({response.status_code})")
+        raise DeepgramKeyRejected(f"Deepgram rejected the key ({response.status_code})", response.status_code)
     response.raise_for_status()
     data = response.json()
     return {"access_token": data["access_token"], "expires_in": int(data.get("expires_in") or ttl_seconds)}
