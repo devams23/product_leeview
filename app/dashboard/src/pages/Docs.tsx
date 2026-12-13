@@ -19,7 +19,7 @@ const CONTENTS = [
 ] as const;
 
 const PROVIDERS: { name: string; href?: string; note: string }[] = [
-  { name: "Deepgram", href: "https://console.deepgram.com", note: "Required. It hears you and gives the interviewer its voice." },
+  { name: "Deepgram", href: "https://console.deepgram.com", note: "Required. It hears you and gives the interviewer its voice. Create the key with the Member role or higher: a lower role can't make the voice tokens LeeView needs." },
   { name: "OpenRouter", href: "https://openrouter.ai/settings/keys", note: "Hundreds of hosted models with one key." },
   {
     name: "OpenAI-compatible",
