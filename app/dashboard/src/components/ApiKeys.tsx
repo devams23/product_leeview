@@ -17,25 +17,18 @@ interface ProviderInfo {
 
 const PROVIDERS: ProviderInfo[] = [
   {
-    id: "nvidia_nim",
-    name: "NVIDIA NIM",
-    role: "Runs the interviewer and writes your debrief.",
-    consoleUrl: "https://build.nvidia.com/settings/api-keys",
-    placeholder: "nvapi-…",
+    id: "openai_compatible",
+    name: "OpenAI or compatible",
+    role: "Runs the interviewer and writes your debrief. OpenAI, Groq, Together, a local Ollama or any server that speaks the OpenAI API. Set its address and model below.",
+    consoleUrl: "https://platform.openai.com/api-keys",
+    placeholder: "sk-… (any text for a local server)",
   },
   {
     id: "openrouter",
     name: "OpenRouter",
-    role: "Takes over when NVIDIA is down or rate limited. Can also be your only model key.",
+    role: "Many models behind one key. Can be your only model key, or a backup when the other one fails.",
     consoleUrl: "https://openrouter.ai/settings/keys",
     placeholder: "sk-or-v1-…",
-  },
-  {
-    id: "openai_compatible",
-    name: "OpenAI or compatible",
-    role: "OpenAI, Groq, Together, a local Ollama or any server that speaks the OpenAI API. Set its address and model below.",
-    consoleUrl: "https://platform.openai.com/api-keys",
-    placeholder: "sk-… (any text for a local server)",
   },
   {
     id: "deepgram",
@@ -48,12 +41,12 @@ const PROVIDERS: ProviderInfo[] = [
 
 type Keys = Record<Provider, KeyStatus>;
 
-const MODEL_KEYS = "a model key (NVIDIA NIM, OpenRouter, or OpenAI or compatible)";
+const MODEL_KEYS = "a model key (OpenAI or compatible, or OpenRouter)";
 
 /** What is still needed before an interview can start, in plain words. */
 function readiness(keys: Keys, compatible: ProviderSettings): { ready: boolean; text: string } {
   const compatibleReady = keys.openai_compatible.saved && !!compatible.base_url && !!compatible.model;
-  const models = [keys.nvidia_nim.saved, keys.openrouter.saved, compatibleReady].filter(Boolean).length;
+  const models = [keys.openrouter.saved, compatibleReady].filter(Boolean).length;
   const voice = keys.deepgram.saved;
   if (models > 0 && voice) {
     return { ready: true, text: models > 1 ? "Ready, with a backup model." : "Ready to interview." };

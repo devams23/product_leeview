@@ -43,7 +43,7 @@ const COPY: Record<ErrorCode, { title: string; fix: string }> = {
   },
   KEYS_MISSING: {
     title: "Add your API keys",
-    fix: "LeeView runs on your own model key (OpenAI-compatible, NVIDIA NIM or OpenRouter) and a Deepgram key. Add them in Settings, then try again.",
+    fix: "LeeView runs on your own model key (OpenAI-compatible or OpenRouter) and a Deepgram key. Add them in Settings, then try again.",
   },
   KEY_REJECTED: {
     title: "An API key was rejected",

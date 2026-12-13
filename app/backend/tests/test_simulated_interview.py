@@ -1,6 +1,6 @@
 """Whole interviews driven through the real WebSocket handler, with every external service scripted.
 
-The LLM calls go through the real NVIDIA NIM and OpenRouter providers and the fallback chain, but
+The LLM calls go through the real OpenAI-compatible and OpenRouter providers and the fallback chain, but
 their HTTP lands on a MockTransport. TTS and Supabase are fakes. No test here makes a network call.
 """
 
@@ -83,8 +83,8 @@ def env(monkeypatch):
     monkeypatch.setattr(handler, "_LIVE", {})
     monkeypatch.setattr(handler.manager, "active_connections", {})
     monkeypatch.setattr(handler, "DeepgramTTSClient", FakeTTS)
-    monkeypatch.setattr(handler, "resolve_keys", lambda user_id: ResolvedKeys("nim-key", "or-key", "dg-key"))
-    monkeypatch.setattr(get_settings(), "llm_provider", "nvidia_nim")
+    monkeypatch.setattr(handler, "resolve_keys", lambda user_id: ResolvedKeys(openrouter="or-key", deepgram="dg-key", openai_compatible="oa-key", openai_base_url="https://api.openai.com/v1", openai_model="gpt-4o-mini"))
+    monkeypatch.setattr(get_settings(), "llm_provider", "openai_compatible")
     monkeypatch.setattr(get_settings(), "resume_grace_s", 0)
     store = Persistence()
     store.install(monkeypatch)
@@ -99,8 +99,8 @@ def utterance(i):
     return {"type": "USER_UTTERANCE", **CANDIDATE[i]}
 
 
-def test_full_interview_with_nim_down_runs_on_openrouter_and_ends_in_a_debrief(env, monkeypatch):
-    nim_api = ScriptedAPI(down(503))
+def test_full_interview_with_the_primary_down_runs_on_openrouter_and_ends_in_a_debrief(env, monkeypatch):
+    primary_api = ScriptedAPI(down(503))
     replies = iter(INTERVIEWER)
 
     def openrouter(body):
@@ -114,8 +114,8 @@ def test_full_interview_with_nim_down_runs_on_openrouter_and_ends_in_a_debrief(e
 
     def create(keys=None):
         llm = factory.create_llm_provider(keys)
-        nim, router = llm.providers
-        nim_api.attach(nim)
+        primary, router = llm.providers
+        primary_api.attach(primary)
         or_api.attach(router)
         built.append(llm)
         return llm
@@ -138,11 +138,11 @@ def test_full_interview_with_nim_down_runs_on_openrouter_and_ends_in_a_debrief(e
     assert ready[0]["data"]["real_world_scenario"] == REAL_WORLD["real_world_scenario"]
     assert ws.audio, "the interviewer's audio reached the client as binary frames"
 
-    # NIM failed once, then sat out its cooldown; OpenRouter answered every call with the user's key.
-    assert len(nim_api.requests) == 1
+    # The primary failed once, then sat out its cooldown; OpenRouter answered every call with the user's key.
+    assert len(primary_api.requests) == 1
     assert len(or_api.requests) == len(INTERVIEWER) + 2
     assert set(or_api.auth) == {"Bearer or-key"}
-    assert nim_api.auth == ["Bearer nim-key"]
+    assert primary_api.auth == ["Bearer oa-key"]
 
     # The code rides only on the newest message, never repeated through the history.
     for body in or_api.requests:
@@ -368,7 +368,7 @@ def test_mock_provider_interview_moves_through_every_stage(env, monkeypatch):
 
 
 def test_missing_key_message_names_the_key(recorded, monkeypatch):
-    monkeypatch.setattr(handler, "resolve_keys", lambda user_id: ResolvedKeys(nvidia_nim="nim"))
+    monkeypatch.setattr(handler, "resolve_keys", lambda user_id: ResolvedKeys(openrouter="or"))
     ws = FakeWebSocket([])
     asyncio.run(asyncio.wait_for(connect(ws), 2))
     assert ws.sent[0]["code"] == "KEYS_MISSING"
@@ -376,13 +376,13 @@ def test_missing_key_message_names_the_key(recorded, monkeypatch):
 
 
 def test_a_rejected_llm_key_is_reported_as_a_key_problem(env, monkeypatch):
-    # The user's only model key is wrong: NVIDIA answers 401 on every call.
-    monkeypatch.setattr(handler, "resolve_keys", lambda user_id: ResolvedKeys(nvidia_nim="bad-key", deepgram="dg"))
-    nim_api = ScriptedAPI(down(401))
+    # The user's only model key is wrong: OpenRouter answers 401 on every call.
+    monkeypatch.setattr(handler, "resolve_keys", lambda user_id: ResolvedKeys(openrouter="bad-key", deepgram="dg"))
+    primary_api = ScriptedAPI(down(401))
 
     def create(keys=None):
         llm = factory.create_llm_provider(keys)
-        nim_api.attach(llm)
+        primary_api.attach(llm)
         return llm
 
     monkeypatch.setattr(handler, "create_llm_provider", create)
@@ -391,5 +391,5 @@ def test_a_rejected_llm_key_is_reported_as_a_key_problem(env, monkeypatch):
 
     errors = [m for m in ws.sent if m["type"] == "ERROR"]
     assert errors[0]["code"] == "KEY_REJECTED"
-    assert "NVIDIA NIM rejected your API key" in errors[0]["message"]
+    assert "OpenRouter rejected your API key" in errors[0]["message"]
     assert "bad-key" not in json.dumps(ws.sent)

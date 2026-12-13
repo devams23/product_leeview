@@ -1,4 +1,4 @@
-"""Bring-your-own-keys: NVIDIA NIM, OpenRouter, any OpenAI-compatible API, and Deepgram.
+"""Bring-your-own-keys: OpenRouter, any OpenAI-compatible API, and Deepgram.
 
 Keys are encrypted here (Fernet) before they reach the store. The secret is KEY_ENCRYPTION_KEY, or
 in local mode a secret generated once into DATA_DIR/secret.key. In Supabase mode the table is
@@ -21,8 +21,8 @@ from config import get_settings
 
 logger = logging.getLogger(__name__)
 
-PROVIDERS = ("nvidia_nim", "openrouter", "openai_compatible", "deepgram")
-LLM_PROVIDERS = ("nvidia_nim", "openrouter", "openai_compatible")
+PROVIDERS = ("openrouter", "openai_compatible", "deepgram")
+LLM_PROVIDERS = ("openrouter", "openai_compatible")
 # Providers that need more than a key: the OpenAI-compatible one needs its base URL and model.
 CONFIGURABLE_PROVIDERS = ("openai_compatible",)
 SECRET_FILE = "secret.key"
@@ -57,13 +57,13 @@ def missing_keys_message(missing: list[str]) -> str:
     """Says which key the user still has to add, and what it is for."""
     if "llm" in missing and "deepgram" in missing:
         return (
-            "No API keys yet. Add a Deepgram key and an AI key (NVIDIA NIM, OpenRouter or an "
-            "OpenAI-compatible provider) in LeeView Settings, then start the interview."
+            "No API keys yet. Add a Deepgram key and an AI key (OpenAI-compatible or "
+            "OpenRouter) in LeeView Settings, then start the interview."
         )
     if "deepgram" in missing:
         return "Your Deepgram key is missing. Add it in LeeView Settings: it hears you and gives the interviewer a voice."
     return (
-        "Your AI key is missing. Add an NVIDIA NIM, OpenRouter or an OpenAI-compatible key "
+        "Your AI key is missing. Add an OpenAI-compatible or OpenRouter key "
         "in LeeView Settings: it runs the interviewer."
     )
 
@@ -73,9 +73,7 @@ def rejected_key_message(exc: BaseException) -> Optional[str]:
     if not isinstance(exc, httpx.HTTPStatusError) or exc.response.status_code not in (401, 403):
         return None
     host = exc.request.url.host or ""
-    if "nvidia" in host:
-        name = "NVIDIA NIM"
-    elif "openrouter" in host:
+    if "openrouter" in host:
         name = "OpenRouter"
     elif "deepgram" in host:
         name = "Deepgram"
@@ -86,7 +84,6 @@ def rejected_key_message(exc: BaseException) -> Optional[str]:
 
 @dataclass(frozen=True)
 class ResolvedKeys:
-    nvidia_nim: str = ""
     openrouter: str = ""
     deepgram: str = ""
     openai_compatible: str = ""
@@ -99,7 +96,7 @@ class ResolvedKeys:
 
     def missing(self) -> list[str]:
         gaps = []
-        if not (self.nvidia_nim or self.openrouter or self.has_openai_compatible):
+        if not (self.openrouter or self.has_openai_compatible):
             gaps.append("llm")
         if not self.deepgram:
             gaps.append("deepgram")
@@ -254,7 +251,6 @@ def resolve_keys(user_id: str, user_keys: Optional[dict[str, str]] = None) -> Re
         except Exception:  # noqa: BLE001 - settings are optional; a key without them is not usable
             logger.warning("Could not read OpenAI-compatible settings")
     return ResolvedKeys(
-        nvidia_nim=pick("nvidia_nim", settings.nvidia_nim_api_key),
         openrouter=pick("openrouter", settings.openrouter_api_key),
         deepgram=pick("deepgram", settings.deepgram_api_key),
         openai_compatible=user_keys.get("openai_compatible", ""),

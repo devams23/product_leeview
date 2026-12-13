@@ -11,7 +11,7 @@ It is open source and local-first: users run one Docker container (`ghcr.io/deva
 ## Repository Layout
 
 - `app/extension/` — Chrome extension (Manifest V3, React 19 + TypeScript, Vite). Built into `app/extension/dist/`.
-- `app/backend/` — FastAPI orchestrator: interview state machine, LLM calls (NVIDIA NIM / OpenRouter / OpenAI-compatible / mock), Deepgram TTS, debrief engine, storage (`storage/`: SQLite by default, Supabase experimental).
+- `app/backend/` — FastAPI orchestrator: interview state machine, LLM calls (OpenAI-compatible / OpenRouter / mock), Deepgram TTS, debrief engine, storage (`storage/`: SQLite by default, Supabase experimental).
 - `app/dashboard/` — React + Vite + Tailwind web app: interview history, session detail, analytics, Settings (API keys). `landing.html` / `src/pages/Landing.tsx` is the public landing page, built separately for GitHub Pages.
 - `supabase/migrations/` — SQL schema and RLS policies for the experimental Supabase mode (`docs/self-hosting-supabase.md`).
 - `Dockerfile`, `docker-compose.yml` — the single image: builds the dashboard and extension, serves everything from the backend on port 8000.

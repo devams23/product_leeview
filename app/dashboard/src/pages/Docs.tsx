@@ -19,9 +19,8 @@ const CONTENTS = [
 ] as const;
 
 const PROVIDERS: { name: string; href?: string; note: string }[] = [
-  { name: "Deepgram", href: "https://console.deepgram.com", note: "Required. It hears you and gives the interviewer its voice." },
+  { name: "Deepgram", href: "https://console.deepgram.com", note: "Required. It hears you and gives the interviewer its voice. Create the key with the Member role or higher: a lower role can't make the voice tokens LeeView needs." },
   { name: "OpenRouter", href: "https://openrouter.ai/settings/keys", note: "Hundreds of hosted models with one key." },
-  { name: "NVIDIA NIM", href: "https://build.nvidia.com", note: "NVIDIA's hosted models." },
   {
     name: "OpenAI-compatible",
     note: "OpenAI itself (base URL https://api.openai.com/v1), Groq, Together, or Ollama and LM Studio on your computer. Enter a base URL, a model id and a key.",

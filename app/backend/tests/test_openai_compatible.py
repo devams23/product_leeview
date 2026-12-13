@@ -58,7 +58,7 @@ def test_ordinary_models_keep_temperature_and_max_tokens():
     assert p.usage_snapshot() == (3, 1, 1)
 
 
-def test_streams_chunks_like_nim():
+def test_streams_chunks():
     lines = [
         'data: {"choices": [{"delta": {"content": "Hel"}}]}',
         'data: {"choices": [{"delta": {"content": "lo"}}]}',
@@ -87,30 +87,30 @@ def test_rejected_key_raises_status_error():
 
 
 def keys(**kw):
-    base = dict(nvidia_nim="", openrouter="", deepgram="dg")
+    base = dict(openrouter="", deepgram="dg")
     base.update(kw)
     return ResolvedKeys(**base)
 
 
 def test_factory_includes_provider_when_configured(monkeypatch):
-    monkeypatch.setattr(factory.get_settings(), "llm_provider", "nvidia_nim")
+    monkeypatch.setattr(factory.get_settings(), "llm_provider", "openrouter")
     only = factory.create_llm_provider(keys(openai_compatible="sk", openai_base_url="https://api.openai.com/v1", openai_model="gpt-4o-mini"))
     assert isinstance(only, OpenAICompatibleProvider)
     assert only.model == "gpt-4o-mini"
 
-    both = factory.create_llm_provider(keys(nvidia_nim="nv", openai_compatible="sk", openai_base_url="https://x/v1", openai_model="m"))
+    both = factory.create_llm_provider(keys(openrouter="or", openai_compatible="sk", openai_base_url="https://x/v1", openai_model="m"))
     assert isinstance(both, FallbackLLMProvider)
-    assert [p.provider_name for p in both.providers] == ["nvidia_nim", "openai_compatible"]
+    assert [p.provider_name for p in both.providers] == ["openrouter", "openai_compatible"]
 
 
 def test_factory_primary_can_be_openai_compatible(monkeypatch):
     monkeypatch.setattr(factory.get_settings(), "llm_provider", "openai_compatible")
-    both = factory.create_llm_provider(keys(nvidia_nim="nv", openai_compatible="sk", openai_base_url="https://x/v1", openai_model="m"))
-    assert [p.provider_name for p in both.providers] == ["openai_compatible", "nvidia_nim"]
+    both = factory.create_llm_provider(keys(openrouter="or", openai_compatible="sk", openai_base_url="https://x/v1", openai_model="m"))
+    assert [p.provider_name for p in both.providers] == ["openai_compatible", "openrouter"]
 
 
 def test_factory_skips_key_without_settings(monkeypatch):
-    monkeypatch.setattr(factory.get_settings(), "llm_provider", "nvidia_nim")
+    monkeypatch.setattr(factory.get_settings(), "llm_provider", "openrouter")
     with pytest.raises(Exception) as exc:
         factory.create_llm_provider(keys(openai_compatible="sk"))
     assert "llm" in str(exc.value.args) or getattr(exc.value, "missing", None) == ["llm"]

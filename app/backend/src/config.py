@@ -12,7 +12,6 @@ class Settings(BaseSettings):
     # Server-owned provider keys. Used only when ALLOW_SERVER_KEYS is true (self-hosting / local dev);
     # otherwise every user brings their own keys from the dashboard profile.
     deepgram_api_key: str = ""
-    nvidia_nim_api_key: str = ""
     allow_server_keys: bool = False
     # Fernet key that encrypts users' saved API keys. Generate one with:
     #   python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
@@ -22,8 +21,6 @@ class Settings(BaseSettings):
     stt_token_ttl_s: int = 60
     # How long a dropped interview waits for the client to reconnect before it is wrapped up.
     resume_grace_s: float = 45.0
-    nvidia_nim_base_url: str = "https://integrate.api.nvidia.com/v1"
-    nvidia_nim_model: str = "nvidia/llama-3.1-nemotron-70b-instruct"
     openrouter_api_key: str = ""
     openrouter_base_url: str = "https://openrouter.ai/api/v1"
     openrouter_model: str = "meta-llama/llama-3.3-70b-instruct"
@@ -31,7 +28,7 @@ class Settings(BaseSettings):
     llm_input_price_per_mtok: float = 0.0
     llm_output_price_per_mtok: float = 0.0
     # "mock" replays canned files from sample_responses/; use it only for offline UI work.
-    llm_provider: str = "nvidia_nim"
+    llm_provider: str = "openai_compatible"
     # "sqlite" (default): one local file, no sign-in. "supabase": hosted mode, experimental.
     storage: Literal["sqlite", "supabase"] = "sqlite"
     # Where the SQLite file and the generated key-encryption secret live (a Docker volume).

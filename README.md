@@ -42,7 +42,6 @@ Plain `http://` only works for `localhost` and `127.0.0.1`. LeetCode is an `http
 | [Deepgram](https://console.deepgram.com) | Speech-to-text and the interviewer's voice. **Required.** | API key |
 | OpenAI-compatible | Any server that speaks the OpenAI chat API: OpenAI, Groq, Together, Ollama, LM Studio and more | Base URL, model id and key |
 | [OpenRouter](https://openrouter.ai/settings/keys) | Hundreds of hosted models with one key | API key |
-| [NVIDIA NIM](https://build.nvidia.com) | NVIDIA's hosted models | API key |
 
 You need at least one model provider. If you add more than one, the others are fallbacks: when a turn fails on one, it is retried on the next.
 

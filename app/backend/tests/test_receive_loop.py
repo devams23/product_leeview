@@ -157,7 +157,7 @@ def run_session(monkeypatch, incoming, llm):
 
     monkeypatch.setattr(handler, "_LIVE", {})
     monkeypatch.setattr(handler.get_settings(), "resume_grace_s", 0)
-    monkeypatch.setattr(handler, "resolve_keys", lambda user_id: ResolvedKeys("nv", "or", "dg"))
+    monkeypatch.setattr(handler, "resolve_keys", lambda user_id: ResolvedKeys(openrouter="or", deepgram="dg"))
     monkeypatch.setattr(handler.manager, "send_to_session", send_to_session)
     monkeypatch.setattr(handler, "get_session", lambda token, sid: SimpleNamespace(data={"leetcode_title": "T"}))
     for name in (

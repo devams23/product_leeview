@@ -5,7 +5,7 @@ import type { RawSession } from "../lib/normalise";
 // In development Vite proxies /api to localhost:8000 (vite.config.ts).
 const BACKEND_URL = ((import.meta.env.VITE_BACKEND_URL as string | undefined) ?? "").replace(/\/$/, "");
 
-export type Provider = "nvidia_nim" | "openrouter" | "openai_compatible" | "deepgram";
+export type Provider = "openrouter" | "openai_compatible" | "deepgram";
 
 export interface KeyStatus {
   saved: boolean;

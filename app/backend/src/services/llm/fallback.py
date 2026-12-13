@@ -13,7 +13,7 @@ COOLDOWN_S = 60.0
 
 
 class FallbackLLMProvider(LLMProvider):
-    """Tries providers in order (NVIDIA NIM, then OpenRouter) and moves on when one fails.
+    """Tries providers in order (for example OpenAI-compatible, then OpenRouter) and moves on when one fails.
 
     A failed provider is tried last for COOLDOWN_S, so a session does not pay for the same
     timeout on every turn. A stream that fails after it has yielded text is not retried

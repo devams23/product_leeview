@@ -106,7 +106,7 @@ def test_ws_unknown_session_is_rejected_cleanly(client, monkeypatch):
     from services.keys import ResolvedKeys
     import websocket.handler as handler
 
-    monkeypatch.setattr(handler, "resolve_keys", lambda user_id: ResolvedKeys("nv", "", "dg"))
+    monkeypatch.setattr(handler, "resolve_keys", lambda user_id: ResolvedKeys(openrouter="or", deepgram="dg"))
     with client.websocket_connect("/api/ws/interview/missing") as ws:
         msg = ws.receive_json()
         with pytest.raises(WebSocketDisconnect):
