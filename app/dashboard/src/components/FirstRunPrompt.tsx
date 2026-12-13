@@ -15,7 +15,7 @@ export const LOAD_UNPACKED_STEPS = [
 
 /** What a fresh install still lacks, or null when it can run an interview. */
 export function missingSetup(keys: KeysResponse["keys"]): string | null {
-  const model = keys.nvidia_nim.saved || keys.openrouter.saved || keys.openai_compatible.saved;
+  const model = keys.openrouter.saved || keys.openai_compatible.saved;
   const voice = keys.deepgram.saved;
   if (model && voice) return null;
   if (!model && !voice) return "Add a Deepgram key and a model key to start interviewing.";

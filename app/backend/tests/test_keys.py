@@ -13,7 +13,7 @@ from config import get_settings
 from services import deepgram, keys
 from storage.sqlite_store import SqliteStore
 
-NIM_KEY = "nvapi-" + "a" * 40
+OR_KEY = "sk-or-" + "a" * 40
 DG_KEY = "d" * 40
 
 
@@ -23,17 +23,17 @@ def store(monkeypatch, tmp_path):
     monkeypatch.setattr(keys, "_store", lambda: db)
     monkeypatch.setattr(get_settings(), "key_encryption_key", Fernet.generate_key().decode())
     monkeypatch.setattr(get_settings(), "allow_server_keys", False)
-    monkeypatch.setattr(get_settings(), "llm_provider", "nvidia_nim")
+    monkeypatch.setattr(get_settings(), "llm_provider", "openai_compatible")
     return db
 
 
 def test_keys_are_encrypted_at_rest(store):
-    keys.save_key("u1", "nvidia_nim", f"  {NIM_KEY}  ")
+    keys.save_key("u1", "openrouter", f"  {OR_KEY}  ")
 
     row = store.get_key_rows("u1")[0]
-    assert NIM_KEY not in row["ciphertext"]
+    assert OR_KEY not in row["ciphertext"]
     assert row["hint"] == "…aaaa"
-    assert keys.load_user_keys("u1") == {"nvidia_nim": NIM_KEY}
+    assert keys.load_user_keys("u1") == {"openrouter": OR_KEY}
     assert keys.load_user_keys("someone-else") == {}
 
 
@@ -58,17 +58,16 @@ def test_validation_rejects_paste_mistakes(bad):
 def test_resolve_uses_server_keys_only_when_allowed(monkeypatch):
     settings = get_settings()
     monkeypatch.setattr(settings, "deepgram_api_key", "server-dg")
-    monkeypatch.setattr(settings, "nvidia_nim_api_key", "server-nim")
-    monkeypatch.setattr(settings, "openrouter_api_key", "")
+    monkeypatch.setattr(settings, "openrouter_api_key", "server-or")
 
     monkeypatch.setattr(settings, "allow_server_keys", False)
     mine = keys.resolve_keys("u", user_keys={"openrouter": "my-or"})
-    assert (mine.nvidia_nim, mine.openrouter, mine.deepgram) == ("", "my-or", "")
+    assert (mine.openrouter, mine.deepgram) == ("my-or", "")
     assert mine.missing() == ["deepgram"]
 
     monkeypatch.setattr(settings, "allow_server_keys", True)
-    topped = keys.resolve_keys("u", user_keys={"openrouter": "my-or"})
-    assert (topped.nvidia_nim, topped.openrouter, topped.deepgram) == ("server-nim", "my-or", "server-dg")
+    topped = keys.resolve_keys("u", user_keys={})
+    assert (topped.openrouter, topped.deepgram) == ("server-or", "server-dg")
     assert topped.missing() == []
 
 
@@ -129,7 +128,7 @@ def test_openai_compatible_without_settings_is_not_an_llm(store):
 
 
 def test_resolved_keys_never_print_their_values():
-    assert "secret-value" not in repr(keys.ResolvedKeys(nvidia_nim="secret-value"))
+    assert "secret-value" not in repr(keys.ResolvedKeys(openrouter="secret-value"))
 
 
 # --- HTTP endpoints ---
@@ -147,18 +146,19 @@ def test_key_endpoints_never_return_a_key(client):
     assert listed["server_keys_allowed"] is False
     assert all(not v["saved"] for v in listed["keys"].values())
 
-    saved = client.put("/api/me/keys/nvidia_nim", json={"key": NIM_KEY})
+    saved = client.put("/api/me/keys/openrouter", json={"key": OR_KEY})
     assert saved.status_code == 200
-    assert saved.json()["keys"]["nvidia_nim"] == {"saved": True, "hint": "…aaaa", "updated_at": saved.json()["keys"]["nvidia_nim"]["updated_at"]}
-    assert NIM_KEY not in saved.text
-    assert NIM_KEY not in client.get("/api/me/keys").text
+    assert saved.json()["keys"]["openrouter"] == {"saved": True, "hint": "…aaaa", "updated_at": saved.json()["keys"]["openrouter"]["updated_at"]}
+    assert OR_KEY not in saved.text
+    assert OR_KEY not in client.get("/api/me/keys").text
 
-    removed = client.delete("/api/me/keys/nvidia_nim").json()
-    assert removed["keys"]["nvidia_nim"]["saved"] is False
+    removed = client.delete("/api/me/keys/openrouter").json()
+    assert removed["keys"]["openrouter"]["saved"] is False
 
 
 def test_key_endpoints_reject_bad_input(client):
-    assert client.put("/api/me/keys/openai", json={"key": NIM_KEY}).status_code == 404
+    assert client.put("/api/me/keys/openai", json={"key": OR_KEY}).status_code == 404
+    assert client.put("/api/me/keys/nvidia_nim", json={"key": OR_KEY}).status_code == 404  # provider removed
     assert client.put("/api/me/keys/deepgram", json={"key": "nope"}).status_code == 422
     assert client.put("/api/me/keys/deepgram", json={"key": "x" * 2000}).status_code == 422
 
@@ -234,7 +234,7 @@ def test_missing_keys_message_says_what_to_add():
     from services.keys import missing_keys_message
 
     assert "Deepgram" in missing_keys_message(["deepgram"])
-    assert "NVIDIA NIM, OpenRouter or an OpenAI-compatible" in missing_keys_message(["llm"])
+    assert "OpenAI-compatible or OpenRouter" in missing_keys_message(["llm"])
     both = missing_keys_message(["llm", "deepgram"])
     assert "Deepgram" in both and "OpenRouter" in both
 
@@ -249,6 +249,6 @@ def test_rejected_key_message_only_for_auth_failures():
         return httpx.HTTPStatusError("x", request=request, response=httpx.Response(status, request=request))
 
     assert rejected_key_message(error(401, "https://openrouter.ai/api/v1/chat/completions")).startswith("OpenRouter")
-    assert rejected_key_message(error(403, "https://integrate.api.nvidia.com/v1/chat")).startswith("NVIDIA NIM")
+    assert rejected_key_message(error(403, "https://api.openai.com/v1/chat/completions")).startswith("Your AI provider")
     assert rejected_key_message(error(503, "https://openrouter.ai/api/v1/chat/completions")) is None
     assert rejected_key_message(RuntimeError("boom")) is None

@@ -72,8 +72,6 @@ api = APIRouter(prefix="/api")
 
 if settings.llm_provider.lower() == "mock":
     logger.warning("LLM_PROVIDER=mock: interviewer replies and debriefs are canned sample data, not real evaluations")
-elif settings.llm_provider.lower() == "nvidia_nim":
-    logger.info("LLM provider: nvidia_nim (%s)", settings.nvidia_nim_model)
 else:
     logger.info("LLM provider: %s", settings.llm_provider)
 

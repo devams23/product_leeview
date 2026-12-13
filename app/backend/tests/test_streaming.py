@@ -118,26 +118,6 @@ def sse(*events):
     return httpx.Response(200, content=body.encode(), headers={"content-type": "text/event-stream"})
 
 
-def test_nim_stream_yields_deltas_without_think_block_and_records_usage():
-    from services.llm.nvidia_nim import NVIDIANIMProvider
-
-    def handler(request):
-        payload = json.loads(request.content)
-        assert payload["stream"] is True
-        assert payload["stream_options"] == {"include_usage": True}
-        return sse(
-            {"choices": [{"delta": {"content": "<think>hmm</think>Hel"}}]},
-            {"choices": [{"delta": {"content": "lo."}}]},
-            {"choices": [], "usage": {"prompt_tokens": 12, "completion_tokens": 3}},
-        )
-
-    provider = NVIDIANIMProvider()
-    provider._client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
-    assert "".join(collect(provider.stream(MESSAGES))) == "Hello."
-    assert provider.usage_snapshot() == (12, 3, 1)
-    asyncio.run(provider.aclose())
-
-
 def test_openrouter_stream_yields_deltas_and_records_usage():
     from services.llm.openrouter import OpenRouterProvider
 

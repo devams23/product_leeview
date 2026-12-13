@@ -10,7 +10,7 @@ const DEFAULT_MESSAGES: Record<ErrorCode, string> = {
   DEBRIEF_FAILED: "Couldn't generate your debrief.",
   DEBRIEF_TIMEOUT: "Your debrief is taking longer than expected.",
   TURN_FAILED: "The interviewer couldn't respond.",
-  KEYS_MISSING: "Add a Deepgram key and an NVIDIA NIM or OpenRouter key on your LeeView profile.",
+  KEYS_MISSING: "Add a Deepgram key and an OpenAI-compatible or OpenRouter key in LeeView Settings.",
   KEY_REJECTED: "One of your API keys was rejected. Check it on your LeeView profile.",
   SERVER_SETUP: "This LeeView server isn't set up to read API keys yet.",
   SESSION_ENDED: "This interview has already ended.",
